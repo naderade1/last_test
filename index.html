@@ -848,6 +848,15 @@
                                 <div id="prod-images-gallery-preview" class="flex flex-wrap items-center gap-3 pt-1"></div>
                             </div>
 
+                            <!-- صور كل لون -->
+                            <div class="sm:col-span-2 lg:col-span-3 bg-black/60 border border-amber-500/30 rounded-2xl p-4 space-y-3">
+                                <div>
+                                    <span class="text-xs font-black text-amber-400 block">صور كل لون (اختياري)</span>
+                                    <span class="text-[11px] text-zinc-400">اكتب الألوان في خانة "الألوان المتاحة" تحت وهتظهر هنا خانة لكل لون. لما العميل يختار لون هتظهر صور اللون ده بس. اللون اللي ملوش صور بيعرض الصور العامة فوق.</span>
+                                </div>
+                                <div id="prod-color-images-list" class="space-y-3"></div>
+                            </div>
+
                             <div>
                                 <label class="block text-xs font-bold text-zinc-400 mb-1">سعر البيع (ج.م) *</label>
                                 <input type="number" id="prod-price" required min="1" placeholder="1350" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
@@ -868,7 +877,7 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-amber-400 mb-1">الألوان المتاحة (مفصولة بفاصلة)</label>
-                                <input type="text" id="prod-colors" placeholder="مثال: أسود, كحلي, زيتي, هافان" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                                <input type="text" id="prod-colors" oninput="renderColorImagesSection()" placeholder="مثال: أسود, كحلي, زيتي, هافان" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-zinc-400 mb-1">المقاسات المتاحة (مفصولة بفاصلة)</label>
@@ -1259,6 +1268,16 @@
             return [PLACEHOLDER_IMG];
         }
 
+        // صور لون معيّن (من لوحة الإدارة)، ولو اللون ملوش صور بنرجع للصور العامة
+        function getImagesForColor(p, color) {
+            const m = p && p.colorImages;
+            if (m && color && Array.isArray(m[color])) {
+                const a = m[color].map(normalizeImageUrl).filter(isValidProductImage);
+                if (a.length) return a;
+            }
+            return getProductImagesList(p);
+        }
+
         function getProductColorsList(p) {
             return Array.isArray(p?.colors)
                 ? p.colors.map(c => String(c || '').trim()).filter(Boolean)
@@ -1434,6 +1453,84 @@
         window.removeFormImage = function (idx) {
             formProductImages.splice(idx, 1);
             renderFormImagesGallery();
+        };
+
+
+        // ---------------------------------------------------------------
+        // صور كل لون في لوحة الإدارة
+        // ---------------------------------------------------------------
+        let formColorImages = {};
+        const MAX_IMAGES_PER_COLOR = 4;
+
+        function currentFormColors() {
+            const seen = new Set();
+            return document.getElementById('prod-colors').value
+                .split(/[,،]/).map(c => c.trim()).filter(c => c && !seen.has(c) && seen.add(c));
+        }
+
+        window.renderColorImagesSection = function () {
+            const box = document.getElementById('prod-color-images-list');
+            if (!box) return;
+            const colors = currentFormColors();
+            if (!colors.length) {
+                box.innerHTML = `<div class="text-xs text-zinc-500">اكتب الألوان في خانة "الألوان المتاحة" وهتظهر هنا.</div>`;
+                return;
+            }
+            box.innerHTML = colors.map((c, ci) => {
+                const imgs = formColorImages[c] || [];
+                return `
+                <div class="bg-zinc-950 border border-brand-border rounded-xl p-3 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-sm font-black text-white">${esc(c)} <span class="text-[11px] text-zinc-500 font-bold">(${imgs.length} / ${MAX_IMAGES_PER_COLOR} صور)</span></span>
+                        <label for="prod-color-file-${ci}" class="cursor-pointer py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black text-xs">رفع صور اللون</label>
+                        <input type="file" id="prod-color-file-${ci}" accept="image/*" multiple onchange="handleColorFiles(${ci}, event)" class="hidden">
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="url" id="prod-color-url-${ci}" placeholder="أو رابط صورة مباشر https://..." dir="ltr" class="flex-1 bg-black border border-brand-border rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 outline-none text-left">
+                        <button type="button" onclick="addColorImageUrl(${ci})" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs shrink-0">إضافة</button>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        ${imgs.length ? imgs.map((src, idx) => `
+                            <div class="relative w-16 h-16 rounded-lg overflow-hidden border-2 ${idx === 0 ? 'border-amber-400' : 'border-zinc-700'} bg-zinc-900">
+                                <img src="${esc(src)}" alt="" class="w-full h-full object-cover">
+                                <button type="button" onclick="removeColorImage(${ci}, ${idx})" class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center">×</button>
+                            </div>`).join('') : `<span class="text-[11px] text-zinc-500">مفيش صور للون ده — هيعرض الصور العامة.</span>`}
+                    </div>
+                </div>`;
+            }).join('');
+        };
+
+        window.handleColorFiles = async function (ci, event) {
+            const c = currentFormColors()[ci];
+            const files = Array.from(event.target.files || []);
+            if (!c || !files.length) return;
+            formColorImages[c] = formColorImages[c] || [];
+            for (const file of files) {
+                if (formColorImages[c].length >= MAX_IMAGES_PER_COLOR) { showToast(`⚠️ الحد الأقصى ${MAX_IMAGES_PER_COLOR} صور لكل لون`); break; }
+                try { formColorImages[c].push(await compressImageFile(file, 640, 0.66)); }
+                catch (err) { showToast(`⚠️ ${err.message}`); }
+            }
+            event.target.value = '';
+            renderColorImagesSection();
+        };
+
+        window.addColorImageUrl = function (ci) {
+            const c = currentFormColors()[ci];
+            const input = document.getElementById(`prod-color-url-${ci}`);
+            if (!c || !input) return;
+            const url = normalizeImageUrl(input.value);
+            if (!isValidProductImage(url)) { showToast("⚠️ أدخل رابط صورة صحيح يبدأ بـ https://"); return; }
+            formColorImages[c] = formColorImages[c] || [];
+            if (formColorImages[c].length >= MAX_IMAGES_PER_COLOR) { showToast(`⚠️ الحد الأقصى ${MAX_IMAGES_PER_COLOR} صور لكل لون`); return; }
+            formColorImages[c].push(url);
+            renderColorImagesSection();
+        };
+
+        window.removeColorImage = function (ci, idx) {
+            const c = currentFormColors()[ci];
+            if (!c || !formColorImages[c]) return;
+            formColorImages[c].splice(idx, 1);
+            renderColorImagesSection();
         };
 
         window.handleStoreLogoFile = async function (event) {
@@ -1882,7 +1979,7 @@
                 if (colors.length > 0 && (!selectedColors[product.id] || !colors.includes(selectedColors[product.id]))) {
                     selectedColors[product.id] = colors[0];
                 }
-                const images = getProductImagesList(product);
+                const images = getImagesForColor(product, selectedColors[product.id]);
                 const mainImg = images[0];
 
                 const { batchTotal, reserved, remaining } = productStock(product);
@@ -1926,7 +2023,7 @@
                                 ${colors.length > 0 ? `
                                 <div class="flex flex-wrap items-center gap-1.5 text-xs">
                                     <span class="text-zinc-400 font-bold">الألوان:</span>
-                                    ${colors.map(c => `<span class="bg-zinc-900 border border-zinc-800 text-zinc-200 px-2 py-0.5 rounded-md font-bold">${esc(c)}</span>`).join('')}
+                                    ${colors.map(c => `<button type="button" data-act="card-color" data-id="${id}" data-color="${esc(c)}" class="px-2.5 py-1 rounded-md font-bold border transition-all ${selectedColors[product.id] === c ? 'bg-amber-500 text-black border-amber-500' : 'bg-zinc-900 border-zinc-800 text-zinc-200 hover:border-zinc-600'}">${esc(c)}</button>`).join('')}
                                 </div>` : ''}
 
                                 <div class="bg-black/70 border border-zinc-800 rounded-2xl p-3.5 space-y-2">
@@ -2000,7 +2097,7 @@
             if (!activeDetailProductId) return;
             const product = productsList.find(p => p.id === activeDetailProductId);
             if (!product) return;
-            const images = getProductImagesList(product);
+            const images = getImagesForColor(product, selectedColors[product.id]);
             activeDetailImageIndex = (activeDetailImageIndex + delta + images.length) % images.length;
             renderProductDetailModal(activeDetailProductId);
         };
@@ -2014,9 +2111,12 @@
             const product = productsList.find(p => p.id === productId);
             if (!product) return;
 
-            const images = getProductImagesList(product);
-            if (activeDetailImageIndex >= images.length) activeDetailImageIndex = 0;
             const colors = getProductColorsList(product);
+            if (colors.length > 0 && (!selectedColors[product.id] || !colors.includes(selectedColors[product.id]))) {
+                selectedColors[product.id] = colors[0];
+            }
+            const images = getImagesForColor(product, selectedColors[product.id]);
+            if (activeDetailImageIndex >= images.length) activeDetailImageIndex = 0;
             const sizes = Array.isArray(product.sizes) && product.sizes.length ? product.sizes.map(String) : ["M", "L", "XL", "XXL"];
 
             if (!selectedSizes[product.id] || !sizes.includes(selectedSizes[product.id])) {
@@ -2275,6 +2375,9 @@
                 return;
             }
 
+            const colorImagesOut = {};
+            colorsArr.forEach(c => { if ((formColorImages[c] || []).length) colorImagesOut[c] = formColorImages[c]; });
+
             const productData = {
                 collectionId: document.getElementById('prod-collection').value || '',
                 name: document.getElementById('prod-name').value.trim(),
@@ -2282,6 +2385,7 @@
                 image: formProductImages[0],
                 images: formProductImages,
                 colors: colorsArr,
+                colorImages: colorImagesOut,
                 price: num(document.getElementById('prod-price').value),
                 oldPrice: num(document.getElementById('prod-old-price').value),
                 batchTotal: Math.max(1, num(document.getElementById('prod-batch-total').value, 12)),
@@ -2289,6 +2393,13 @@
                 description: document.getElementById('prod-desc').value.trim(),
                 sizes: sizesArr.length ? sizesArr : ["M", "L", "XL", "XXL"]
             };
+
+            // حد فايربيس لحجم المستند حوالي 1 ميجا
+            const approxBytes = new Blob([JSON.stringify(productData)]).size;
+            if (approxBytes > 950000) {
+                showToast(`⚠️ حجم صور المنتج كبير (${(approxBytes / 1048576).toFixed(2)} ميجا). قلّل عدد الصور أو استخدم روابط صور بدل الرفع.`);
+                return;
+            }
 
             try {
                 if (editId) {
@@ -2330,6 +2441,9 @@
             formProductImages = [...getProductImagesList(prod).filter(u => u !== PLACEHOLDER_IMG)];
             renderFormImagesGallery();
             document.getElementById('prod-colors').value = getProductColorsList(prod).join(', ');
+            formColorImages = {};
+            if (prod.colorImages && typeof prod.colorImages === 'object') Object.keys(prod.colorImages).forEach(k => { if (Array.isArray(prod.colorImages[k])) formColorImages[k] = [...prod.colorImages[k]]; });
+            renderColorImagesSection();
             document.getElementById('prod-price').value = prod.price;
             document.getElementById('prod-old-price').value = prod.oldPrice || '';
             document.getElementById('prod-batch-total').value = prod.batchTotal || 12;
@@ -2350,6 +2464,8 @@
             document.getElementById('prod-collection').value = activeAdminCollectionFilter || '';
             formProductImages = [];
             renderFormImagesGallery();
+            formColorImages = {};
+            renderColorImagesSection();
             document.getElementById('prod-batch-total').value = 12;
             document.getElementById('prod-reserved').value = 0;
             document.getElementById('prod-sizes').value = 'M, L, XL, XXL';
@@ -3502,7 +3618,7 @@
             const size = selectedSizes[productId] || 'L';
             const colors = getProductColorsList(product);
             const color = colors.length > 0 ? (selectedColors[productId] || colors[0]) : '';
-            const mainImg = getProductImagesList(product)[0];
+            const mainImg = getImagesForColor(product, color)[0];
 
             const existing = cart.find(item => item.id === productId && item.size === size && (item.color || '') === color);
             if (existing) {
@@ -4063,7 +4179,8 @@
             switch (act) {
                 case 'size': selectedSizes[id] = el.dataset.size; renderStoreProducts(); break;
                 case 'pd-size': selectedSizes[id] = el.dataset.size; renderProductDetailModal(id); renderStoreProducts(); break;
-                case 'pd-color': selectedColors[id] = el.dataset.color; renderProductDetailModal(id); break;
+                case 'pd-color': selectedColors[id] = el.dataset.color; activeDetailImageIndex = 0; renderProductDetailModal(id); renderStoreProducts(); break;
+                case 'card-color': selectedColors[id] = el.dataset.color; renderStoreProducts(); break;
                 case 'open-detail': openProductDetail(id); break;
                 case 'add': addToCart(id); break;
                 case 'qty': updateItemQty(Number(el.dataset.idx), Number(el.dataset.delta)); break;
@@ -4098,6 +4215,7 @@
         renderAdminGovRatesInputs();
         syncCheckoutGovernorateDropdown();
         renderFormImagesGallery();
+        renderColorImagesSection();
         updateCartUI();
         lucide.createIcons();
     </script>
