@@ -428,7 +428,7 @@
                     <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
                 </div>
                 <div>
-                    <h3 class="text-xl font-black text-white">سجل طلباتك وطلب الاستبدال / المرتجع</h3>
+                    <h3 class="text-xl font-black text-white">سجل طلباتك وطلب الاستبدال / المرتجع / الإلغاء</h3>
                     <p class="text-xs text-zinc-400">نحتفظ ببيانات طلبك لمدة 10 أيام من الاستلام لضمان حقك في الاستبدال أو الاسترجاع</p>
                 </div>
             </div>
@@ -462,6 +462,8 @@
                     <button type="button" onclick="cancelReturnForm()" class="text-xs text-zinc-400 hover:text-white">إلغاء</button>
                 </div>
 
+                <p id="ret-cancel-note" class="hidden text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 leading-relaxed">طلب الإلغاء بيوصلنا ونراجعه ونتواصل معاك على واتساب. ولو الطلب اتشحن بالفعل، تقدر ترفض الاستلام من المندوب بعد المعاينة.</p>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-zinc-300 mb-1.5">نوع الطلب *</label>
@@ -470,22 +472,23 @@
                             <option value="exchange_color">استبدال لون</option>
                             <option value="return_defect">استرجاع بسبب عيب صناعة</option>
                             <option value="return_refund">استرجاع كامل للمبلغ</option>
+                            <option value="cancel_order">إلغاء الطلب (قبل الاستلام)</option>
                         </select>
                     </div>
-                    <div>
+                    <div id="ret-desired-wrap">
                         <label class="block text-xs font-bold text-zinc-300 mb-1.5">المقاس أو اللون البديل (في حالة الاستبدال)</label>
                         <input type="text" id="ret-desired-change" maxlength="200" placeholder="مثال: مقاس XL أو اللون الأسود" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-zinc-300 mb-1.5">سبب الاستبدال / الاسترجاع *</label>
+                    <label id="ret-reason-label" class="block text-xs font-bold text-zinc-300 mb-1.5">سبب الاستبدال / الاسترجاع *</label>
                     <textarea id="ret-reason" required rows="2" maxlength="300" placeholder="اكتب السبب باختصار (مثلاً: المقاس ضيق محتاج مقاس أكبر)..." class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"></textarea>
                 </div>
 
                 <button type="submit" id="ret-submit-btn" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-sm transition-all flex items-center justify-center gap-2">
                     <i data-lucide="send" class="w-4 h-4"></i>
-                    <span>إرسال طلب الاستبدال / المرتجع</span>
+                    <span id="ret-submit-text">إرسال طلب الاستبدال / المرتجع</span>
                 </button>
             </form>
         </div>
@@ -505,6 +508,16 @@
             <div class="flex bg-black p-1 rounded-2xl border border-brand-border mb-6">
                 <button id="tab-signin-btn" onclick="switchAuthTab('login')" class="flex-1 py-2.5 rounded-xl text-sm font-black bg-white text-black transition-all">تسجيل الدخول</button>
                 <button id="tab-signup-btn" onclick="switchAuthTab('signup')" class="flex-1 py-2.5 rounded-xl text-sm font-bold text-zinc-400 hover:text-white transition-all">إنشاء حساب جديد</button>
+            </div>
+
+            <div class="space-y-2.5 mb-5">
+                <button type="button" id="google-signin-btn" onclick="handleGoogleSignIn()" class="w-full py-3 rounded-2xl bg-white hover:bg-zinc-200 disabled:opacity-60 text-black font-black text-sm transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                    <span>الدخول بحساب جوجل</span>
+                </button>
+                <p id="google-inapp-hint" class="hidden text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 leading-relaxed">لو فاتح الموقع من جوجل بيمنع الدخول جوه تطبيق فيسبوك/إنستجرام. افتح الرابط في Chrome أو Safari وجرب تاني.</p>
+                <div id="google-error-msg" class="hidden text-xs text-red-400 bg-red-950/40 border border-red-500/30 p-3 rounded-xl text-center"></div>
+                <div class="flex items-center gap-3 text-[11px] text-zinc-500"><span class="flex-1 h-px bg-brand-border"></span><span>أو بالإيميل</span><span class="flex-1 h-px bg-brand-border"></span></div>
             </div>
 
             <form id="signin-form" onsubmit="handleCustomerSignIn(event)" class="space-y-4">
@@ -559,7 +572,7 @@
 
     <!-- 2. لوحة الإدارة -->
     <div id="admin-dashboard-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-1.5 sm:p-4 bg-black/90 backdrop-blur-md">
-        <div class="bg-brand-dark border border-brand-border rounded-2xl sm:rounded-3xl max-w-6xl w-full max-h-dvh-modal flex flex-col shadow-2xl overflow-hidden">
+        <div class="bg-brand-dark border border-brand-border rounded-2xl sm:rounded-3xl max-w-7xl w-full max-h-dvh-modal flex flex-col shadow-2xl overflow-hidden">
 
             <div class="p-3.5 sm:p-6 bg-brand-card border-b border-brand-border flex items-center justify-between gap-2 sm:gap-3">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -582,39 +595,54 @@
                 </div>
             </div>
 
-            <div class="flex border-b border-brand-border bg-black px-3 sm:px-6 gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar shrink-0">
-                <button data-act="admin-tab" data-tab="orders" id="admin-tab-orders" class="py-3.5 px-3.5 text-xs sm:text-sm font-black border-b-2 border-brand-accent text-brand-accent whitespace-nowrap flex items-center gap-1.5">
+            <div class="flex flex-col md:flex-row-reverse flex-1 min-h-0">
+            <!-- القائمة الجانبية: على الشمال في الشاشات الكبيرة، وأفقية فوق المحتوى في الموبايل -->
+            <nav id="admin-sidebar" class="flex md:flex-col gap-1.5 md:gap-1 overflow-x-auto md:overflow-x-hidden md:overflow-y-auto no-scrollbar bg-black border-b md:border-b-0 md:border-r border-brand-border px-3 py-2 md:p-3 md:w-60 shrink-0">
+                <button data-act="admin-tab" data-tab="orders" id="admin-tab-orders" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-black rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full bg-sky-500/15 text-brand-accent border border-sky-500/30">
+                    <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0"></i>
                     <span>الطلبات</span>
-                    <span id="orders-new-badge" class="hidden bg-amber-500 text-black text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                    <span id="orders-new-badge" class="hidden md:ms-auto bg-amber-500 text-black text-[10px] px-1.5 py-0.5 rounded-full">0</span>
                 </button>
-                <button data-act="admin-tab" data-tab="reports" id="admin-tab-reports" class="py-3.5 px-3.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+                <button data-act="admin-tab" data-tab="reports" id="admin-tab-reports" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent">
+                    <i data-lucide="trending-up" class="w-4 h-4 shrink-0"></i>
                     <span>تقارير المبيعات</span>
                 </button>
-                <button data-act="admin-tab" data-tab="promos" id="admin-tab-promos" class="py-3.5 px-3.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+                <button data-act="admin-tab" data-tab="promos" id="admin-tab-promos" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent">
+                    <i data-lucide="tag" class="w-4 h-4 shrink-0"></i>
                     <span>أكواد الخصم</span>
-                    <span id="promos-count-badge" class="bg-zinc-800 text-zinc-300 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                    <span id="promos-count-badge" class="md:ms-auto bg-zinc-800 text-zinc-300 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
                 </button>
-                <button data-act="admin-tab" data-tab="records" id="admin-tab-records" class="py-3.5 px-3.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+                <button data-act="admin-tab" data-tab="records" id="admin-tab-records" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent">
+                    <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
                     <span>سجل العملاء (10 أيام)</span>
-                    <span id="records-count-badge" class="bg-zinc-800 text-zinc-300 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                    <span id="records-count-badge" class="md:ms-auto bg-zinc-800 text-zinc-300 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
                 </button>
-                <button data-act="admin-tab" data-tab="returns" id="admin-tab-returns" class="py-3.5 px-3.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
-                    <span>المرتجعات والاستبدال</span>
-                    <span id="returns-new-badge" class="hidden bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                <button data-act="admin-tab" data-tab="returns" id="admin-tab-returns" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4 shrink-0"></i>
+                    <span>المرتجعات والاستبدال والإلغاء</span>
+                    <span id="returns-new-badge" class="hidden md:ms-auto bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
                 </button>
-                <button data-act="admin-tab" data-tab="collections" id="admin-tab-collections" class="py-3.5 px-3.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+                <button data-act="admin-tab" data-tab="collections" id="admin-tab-collections" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent">
+                    <i data-lucide="folder" class="w-4 h-4 shrink-0"></i>
                     <span>المجموعات</span>
-                    <span id="collections-count-badge" class="bg-zinc-800 text-zinc-300 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                    <span id="collections-count-badge" class="md:ms-auto bg-zinc-800 text-zinc-300 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
                 </button>
-                <button data-act="admin-tab" data-tab="products" id="admin-tab-products" class="py-3.5 px-3.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+                <button data-act="admin-tab" data-tab="products" id="admin-tab-products" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent">
+                    <i data-lucide="shirt" class="w-4 h-4 shrink-0"></i>
                     <span>المنتجات والدفعات</span>
                 </button>
-                <button data-act="admin-tab" data-tab="settings" id="admin-tab-settings" class="py-3.5 px-3.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+                <button data-act="admin-tab" data-tab="traffic" id="admin-tab-traffic" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent">
+                    <i data-lucide="activity" class="w-4 h-4 shrink-0"></i>
+                    <span>الزيارات</span>
+                    <span id="traffic-online-badge" class="hidden md:ms-auto bg-emerald-500 text-black text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+                <button data-act="admin-tab" data-tab="settings" id="admin-tab-settings" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent">
+                    <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
                     <span>إعدادات المتجر</span>
                 </button>
-            </div>
+            </nav>
 
-            <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+            <div class="flex-1 min-w-0 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-6">
 
                 <!-- أ) الطلبات -->
                 <div id="admin-panel-orders" class="space-y-4">
@@ -703,6 +731,7 @@
                 <!-- هـ) طلبات المرتجعات والاستبدال -->
                 <div id="admin-panel-returns" class="hidden space-y-4">
                     <p class="text-xs text-zinc-400">عند قبول المرتجع وإرجاع القطعة للمخزون، ينقص عداد المحجوز في الدفعة تلقائياً لتعود القطعة متاحة للبيع.</p>
+                    <p class="text-xs text-zinc-400">طلبات الإلغاء بتظهر هنا برضه (نوع: إلغاء الطلب). زر "موافقة وإلغاء الطلب" بيلغي الطلب الأصلي ويظبط عداد الدفعة تلقائياً.</p>
                     <div id="admin-returns-list" class="space-y-3"></div>
                 </div>
 
@@ -872,6 +901,28 @@
                 </div>
 
                 <!-- ح) الإعدادات -->
+                <div id="admin-panel-traffic" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="bg-black border border-emerald-500/30 rounded-2xl p-6 text-center space-y-2">
+                            <div class="flex items-center justify-center gap-2 text-emerald-400 text-sm font-bold">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+                                فاتحين الموقع دلوقتي
+                            </div>
+                            <div id="traffic-online" class="text-6xl font-black text-white">0</div>
+                            <p class="text-xs text-zinc-500">بيتحدّث لحظياً (اللي كان نشط في آخر دقيقتين)</p>
+                        </div>
+                        <div class="bg-black border border-sky-500/30 rounded-2xl p-6 text-center space-y-2">
+                            <div class="flex items-center justify-center gap-2 text-brand-accent text-sm font-bold">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                                إجمالي الزيارات
+                            </div>
+                            <div id="traffic-total" class="text-6xl font-black text-white">0</div>
+                            <p class="text-xs text-zinc-500">منهم <strong id="traffic-unique" class="text-zinc-300">0</strong> زائر مختلف (جهاز/متصفح)</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-zinc-500 leading-relaxed">الزيارة بتتحسب مرة لكل جلسة تصفح. العدد تقريبي لأنه بيعتمد على المتصفح (مسح البيانات أو التصفح الخاص بيحسب زائر جديد)، والعدّاد بيبدأ من لحظة تفعيل التعديل ده.</p>
+                </div>
+
                 <div id="admin-panel-settings" class="hidden space-y-6">
                     <form onsubmit="saveStoreSettings(event)" class="bg-brand-card border border-brand-border rounded-2xl p-5 sm:p-6 space-y-5 max-w-3xl">
                         <h4 class="font-black text-base text-white flex items-center gap-2">
@@ -947,6 +998,7 @@
                 </div>
 
             </div>
+            </div>
         </div>
     </div>
 
@@ -1008,7 +1060,19 @@
                 </button>
             </div>
 
-            <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-6">
+            <div class="flex gap-1.5 p-2 bg-black border-b border-brand-border shrink-0">
+                <button id="cart-tab-cart" data-act="cart-view" data-view="cart" class="flex-1 py-2.5 rounded-xl text-sm font-black bg-sky-500/15 text-brand-accent border border-sky-500/30 flex items-center justify-center gap-2">
+                    <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                    <span>السلة</span>
+                    <span id="cart-tab-count" class="hidden bg-brand-accent text-black text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+                <button id="cart-tab-orders" data-act="cart-view" data-view="orders" class="flex-1 py-2.5 rounded-xl text-sm font-bold text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent flex items-center justify-center gap-2">
+                    <i data-lucide="package-check" class="w-4 h-4"></i>
+                    <span>طلباتي</span>
+                </button>
+            </div>
+
+            <div id="cart-body" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-6">
                 <div id="cart-items-container" class="space-y-3"></div>
 
                 <div id="checkout-form-section" class="hidden space-y-5 pt-4 border-t border-brand-border">
@@ -1091,6 +1155,17 @@
                 </div>
             </div>
 
+            <div id="cart-orders-view" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <p class="text-xs text-zinc-400 leading-relaxed">تابع حالة طلباتك من هنا. الحالة بتتغير لما الإدارة تأكد الطلب أو تشحنه أو تسلّمه.</p>
+                    <button data-act="my-orders-refresh" class="shrink-0 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span>تحديث</span>
+                    </button>
+                </div>
+                <div id="my-orders-list" class="space-y-3"></div>
+            </div>
+
             <div id="cart-footer" class="p-4 safe-bottom border-t border-brand-border bg-brand-card hidden shrink-0">
                 <button id="submit-order-btn" onclick="submitOrderWhatsApp()" class="w-full py-3.5 sm:py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-black text-sm sm:text-base transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30">
                     <i data-lucide="send" class="w-5 h-5"></i>
@@ -1119,7 +1194,7 @@
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
         import {
             getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile,
-            sendEmailVerification, signOut, onAuthStateChanged
+            sendEmailVerification, signOut, onAuthStateChanged, GoogleAuthProvider, signInWithPopup
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
         const firebaseConfig = {
@@ -1260,12 +1335,15 @@
         let selectedColors = {};
         let cart = [];
         let appliedPromo = null;
+        let cartView = 'cart';
         let currentUser = null;
         let isCurrentUserAdmin = false;
         let ordersUnsub = null;
         let recordsUnsub = null;
         let returnsUnsub = null;
         let promoUnsub = null;
+        let presenceUnsub = null, statsUnsub = null, trafficTimer = null;
+        let presenceDocs = [];
         let activeStoreCollectionFilter = 'ALL';
         let activeAdminCollectionFilter = '';
 
@@ -1395,6 +1473,7 @@
         onAuthStateChanged(auth, async (user) => {
             currentUser = user;
             await evaluateUserRoleAndUI();
+            if (cartView === 'orders') loadMyOrders();
         });
 
         async function checkIsAdmin(user) {
@@ -1454,6 +1533,7 @@
                 <div class="flex items-center gap-1.5 bg-brand-card border border-brand-border px-2.5 sm:px-3.5 py-2 rounded-xl text-xs">
                     <i data-lucide="user-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
                     <span class="font-bold text-zinc-200 max-w-[70px] sm:max-w-[120px] truncate">${esc(displayName)}</span>
+                    <button onclick="openMyOrders()" class="hidden sm:inline text-brand-accent hover:text-white font-bold mr-1" title="طلباتي">طلباتي</button>
                     <button onclick="handleLogout()" class="text-zinc-400 hover:text-red-400 mr-1 font-bold" title="تسجيل خروج">(خروج)</button>
                 </div>`;
 
@@ -1524,6 +1604,35 @@
                 btn.disabled = false;
                 btn.innerHTML = `<i data-lucide="user-plus" class="w-4 h-4"></i><span>إنشاء الحساب</span>`;
                 lucide.createIcons();
+            }
+        };
+
+        window.handleGoogleSignIn = async function () {
+            const btn = document.getElementById('google-signin-btn');
+            const errBox = document.getElementById('google-error-msg');
+            errBox.classList.add('hidden');
+            btn.disabled = true;
+            try {
+                const provider = new GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                await signInWithPopup(auth, provider);
+                closeAuthModal();
+                showToast("تم تسجيل الدخول بحساب جوجل!");
+            } catch (error) {
+                const msgs = {
+                    'auth/popup-blocked': 'المتصفح منع نافذة جوجل. اسمح بالنوافذ المنبثقة للموقع وجرب تاني.',
+                    'auth/account-exists-with-different-credential': 'الإيميل ده مسجل بطريقة تانية. سجل دخول بالإيميل وكلمة المرور.',
+                    'auth/operation-not-allowed': 'تسجيل جوجل لسه مش مفعّل للموقع. (للإدارة: فعّله من Firebase Console ← Authentication.)',
+                    'auth/unauthorized-domain': 'دومين الموقع مش مضاف في Firebase (Authorized domains).',
+                    'auth/network-request-failed': 'مشكلة في الاتصال بالإنترنت، جرب تاني.',
+                    'auth/operation-not-supported-in-this-environment': 'المتصفح ده مش بيدعم دخول جوجل. افتح الموقع في Chrome أو Safari.'
+                };
+                if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request') {
+                    errBox.textContent = msgs[error.code] || 'تعذر الدخول بحساب جوجل، جرب تاني.';
+                    errBox.classList.remove('hidden');
+                }
+            } finally {
+                btn.disabled = false;
             }
         };
 
@@ -1777,7 +1886,7 @@
                 const mainImg = images[0];
 
                 const { batchTotal, reserved, remaining } = productStock(product);
-                const progressPercent = Math.round((reserved / batchTotal) * 100);
+                const progressPercent = Math.round((remaining / batchTotal) * 100);
                 const isUrgent = remaining <= 3 && remaining > 0;
                 const isSoldOut = remaining === 0;
                 const price = num(product.price);
@@ -1824,10 +1933,10 @@
                                     <div class="flex items-center justify-between text-xs">
                                         <span class="font-bold ${isUrgent ? 'text-amber-400 animate-pulse-slow' : 'text-zinc-300'} flex items-center gap-1.5">
                                             <i data-lucide="flame" class="w-3.5 h-3.5 ${isUrgent ? 'text-amber-400' : 'text-brand-accent'}"></i>
-                                            ${isSoldOut ? 'اكتملت حجوزات هذه الدفعة!' : `تم حجز ${reserved} من ${batchTotal} قطعة`}
+                                            ${isSoldOut ? 'اكتملت حجوزات هذه الدفعة!' : `متبقي ${remaining} قطعة`}
                                         </span>
                                         <span class="font-black ${isSoldOut ? 'text-red-400' : 'text-white'} bg-zinc-900 px-2 py-0.5 rounded-md">
-                                            ${isSoldOut ? 'مكتمل' : `متبقي ${remaining} فقط`}
+                                            ${isSoldOut ? 'مكتمل' : `من ${batchTotal}`}
                                         </span>
                                     </div>
                                     <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
@@ -1993,8 +2102,11 @@
 
             document.getElementById('pd-stock-bar').innerHTML = `
                 <div class="flex items-center justify-between text-xs bg-black/70 border border-zinc-800 px-3.5 py-2.5 rounded-xl">
-                    <span class="text-zinc-300 font-bold">${isSoldOut ? 'اكتمل العدد في الدفعة' : `تم حجز ${reserved} من ${batchTotal} قطعة`}</span>
-                    <span class="font-black ${isSoldOut ? 'text-red-400' : 'text-emerald-400'}">${isSoldOut ? 'نفذت الكمية' : `متبقي ${remaining} قطع فقط`}</span>
+                    <span class="text-zinc-300 font-bold">${isSoldOut ? 'اكتمل العدد في الدفعة' : `متبقي ${remaining} قطعة`}</span>
+                    <span class="font-black ${isSoldOut ? 'text-red-400' : 'text-emerald-400'}">${isSoldOut ? 'نفذت الكمية' : `من ${batchTotal}`}</span>
+                </div>
+                <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden mt-2">
+                    <div class="h-full rounded-full transition-all duration-500 ${isSoldOut ? 'bg-red-500' : (remaining <= 3 ? 'bg-gradient-to-l from-amber-400 to-orange-500' : 'bg-brand-accent')}" style="width: ${Math.round((remaining / batchTotal) * 100)}%"></div>
                 </div>
             `;
 
@@ -2527,6 +2639,94 @@
         // ---------------------------------------------------------------
         // 7. لوحة الإدارة: الطلبات + تصدير Excel + طباعة بوليصة الشحن + سجل 10 أيام + المرتجعات
         // ---------------------------------------------------------------
+
+        // ---------------------------------------------------------------
+        // الزيارات: تتبع الزائر (كل الناس) + عرض الإحصائيات (الأدمن فقط)
+        // ---------------------------------------------------------------
+        const ONLINE_WINDOW_MS = 120000;   // نشط = آخر نبضة خلال دقيقتين
+        const HEARTBEAT_MS = 60000;
+
+        function randomVisitId(len) {
+            const a = 'abcdefghijklmnopqrstuvwxyz0123456789';
+            const buf = new Uint8Array(len);
+            (window.crypto || {}).getRandomValues ? crypto.getRandomValues(buf) : buf.forEach((_, i) => buf[i] = Math.floor(Math.random() * 256));
+            return Array.from(buf, b => a[b % a.length]).join('');
+        }
+
+        function trackVisit() {
+            try {
+                let sid = null, vid = null;
+                try { sid = sessionStorage.getItem('al_sid'); } catch (e) {}
+                try { vid = localStorage.getItem('al_vid'); } catch (e) {}
+                const newSession = !sid;
+                const newVisitor = !vid;
+                if (!sid) { sid = randomVisitId(24); try { sessionStorage.setItem('al_sid', sid); } catch (e) {} }
+                if (!vid) { vid = randomVisitId(24); try { localStorage.setItem('al_vid', vid); } catch (e) {} }
+
+                const presenceRef = doc(db, "presence", sid);
+                const beat = () => setDoc(presenceRef, { lastSeen: serverTimestamp() }).catch(() => {});
+                beat();
+                setInterval(beat, HEARTBEAT_MS);
+                window.addEventListener('pagehide', () => { try { deleteDoc(presenceRef).catch(() => {}); } catch (e) {} });
+                document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beat(); });
+
+                if (newSession) {
+                    const data = { visits: increment(1) };
+                    if (newVisitor) data.uniqueVisitors = increment(1);
+                    setDoc(doc(db, "stats", "site"), data, { merge: true }).catch(() => {});
+                }
+            } catch (e) { console.warn("trackVisit:", e && e.message); }
+        }
+
+        function renderTraffic() {
+            const now = Date.now();
+            const online = presenceDocs.filter(d => now - d.t <= ONLINE_WINDOW_MS).length;
+            const elOn = document.getElementById('traffic-online');
+            if (elOn) elOn.textContent = online.toLocaleString('en-US');
+            const badge = document.getElementById('traffic-online-badge');
+            if (badge) { badge.textContent = online; badge.classList.toggle('hidden', online === 0); badge.classList.toggle('md:inline-block', online > 0); }
+        }
+
+        function startTrafficListeners() {
+            if (!presenceUnsub) {
+                presenceUnsub = onSnapshot(collection(db, "presence"), (snap) => {
+                    const now = Date.now();
+                    presenceDocs = [];
+                    const stale = [];
+                    snap.forEach(d => {
+                        const v = d.data() || {};
+                        const t = v.lastSeen && v.lastSeen.toMillis ? v.lastSeen.toMillis() : now;
+                        presenceDocs.push({ id: d.id, t });
+                        if (now - t > 600000) stale.push(d.id);
+                    });
+                    renderTraffic();
+                    // تنظيف السجلات القديمة (أكتر من 10 دقايق) عشان القائمة ما تكبرش
+                    if (stale.length) {
+                        const b = writeBatch(db);
+                        stale.slice(0, 400).forEach(id => b.delete(doc(db, "presence", id)));
+                        b.commit().catch(() => {});
+                    }
+                }, (err) => console.warn("presence listener:", err.code || err.message));
+            }
+            if (!statsUnsub) {
+                statsUnsub = onSnapshot(doc(db, "stats", "site"), (d) => {
+                    const v = d.exists() ? (d.data() || {}) : {};
+                    const t = document.getElementById('traffic-total');
+                    const u = document.getElementById('traffic-unique');
+                    if (t) t.textContent = num(v.visits).toLocaleString('en-US');
+                    if (u) u.textContent = num(v.uniqueVisitors).toLocaleString('en-US');
+                }, (err) => console.warn("stats listener:", err.code || err.message));
+            }
+            if (!trafficTimer) trafficTimer = setInterval(renderTraffic, 10000);
+        }
+
+        function stopTrafficListeners() {
+            if (presenceUnsub) { presenceUnsub(); presenceUnsub = null; }
+            if (statsUnsub) { statsUnsub(); statsUnsub = null; }
+            if (trafficTimer) { clearInterval(trafficTimer); trafficTimer = null; }
+            presenceDocs = [];
+        }
+
         function startAdminListeners() {
             if (!ordersUnsub) {
                 const q = query(collection(db, "orders"), orderBy("createdAt", "desc"), limit(100));
@@ -2560,6 +2760,7 @@
                     updateCartTotals();
                 }, (err) => console.warn("promo_codes listener:", err.code || err.message));
             }
+            startTrafficListeners();
             if (!returnsUnsub) {
                 const retQ = query(collection(db, "return_requests"), orderBy("createdAt", "desc"), limit(100));
                 returnsUnsub = onSnapshot(retQ, (snap) => {
@@ -2575,6 +2776,7 @@
             if (recordsUnsub) { recordsUnsub(); recordsUnsub = null; }
             if (returnsUnsub) { returnsUnsub(); returnsUnsub = null; }
             if (promoUnsub) { promoUnsub(); promoUnsub = null; }
+            stopTrafficListeners();
             promoCodesList = [];
             ordersList = [];
             customerRecordsList = [];
@@ -2830,9 +3032,9 @@
         };
 
         async function setOrderStatus(orderId, newStatus) {
-            if (!isCurrentUserAdmin) return;
+            if (!isCurrentUserAdmin) return false;
             const order = ordersList.find(o => o.id === orderId);
-            if (!order || order.status === newStatus) return;
+            if (!order || order.status === newStatus) return false;
 
             try {
                 const batch = writeBatch(db);
@@ -2883,9 +3085,11 @@
                 } else {
                     showToast("تم تحديث حالة الطلب");
                 }
+                return true;
             } catch (err) {
                 console.error(err);
                 showToast("⚠️ تعذر تحديث الطلب");
+                return false;
             }
         }
 
@@ -2982,7 +3186,8 @@
             exchange_size: 'استبدال مقاس',
             exchange_color: 'استبدال لون',
             return_defect: 'استرجاع (عيب صناعة)',
-            return_refund: 'استرجاع كامل للمبلغ'
+            return_refund: 'استرجاع كامل للمبلغ',
+            cancel_order: 'إلغاء الطلب (قبل الاستلام)'
         };
 
         function renderAdminReturns() {
@@ -3011,6 +3216,9 @@
                 };
                 const st = stMap[r.status] || stMap.pending;
                 const id = esc(r.id);
+                const isCancelReq = r.returnType === 'cancel_order';
+                const linkedOrder = isCancelReq ? ordersList.find(o => o.id === r.orderId) : null;
+                const orderStatusTxt = linkedOrder ? ((STATUS_LABELS[linkedOrder.status] || {}).text || linkedOrder.status) : 'غير موجود في آخر 100 طلب';
 
                 return `
                 <div class="bg-brand-card border border-brand-border p-4 rounded-2xl space-y-2.5">
@@ -3023,17 +3231,39 @@
                     </div>
                     <div class="text-sm text-white"><strong>${esc(r.customerName)}</strong> — <span dir="ltr">${esc(r.phone)}</span></div>
                     <div class="text-xs text-zinc-300">القطعة: <strong>${esc(r.itemSummary)}</strong></div>
+                    ${isCancelReq ? `<div class="text-xs text-amber-300">حالة الطلب الحالية: <strong>${esc(orderStatusTxt)}</strong></div>` : ''}
                     ${r.desiredChange ? `<div class="text-xs text-brand-accent">المطلوب بدلاً منه: <strong>${esc(r.desiredChange)}</strong></div>` : ''}
                     <div class="text-xs text-zinc-400 bg-black/50 p-2.5 rounded-xl border border-brand-border">السبب: ${esc(r.reason)}</div>
                     <div class="flex flex-wrap gap-2 pt-1">
                         <a href="https://wa.me/${toIntlPhone(r.phone)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold">واتساب العميل</a>
-                        ${r.status === 'pending' ? `<button data-act="ret-status" data-id="${id}" data-status="approved" class="px-3 py-1.5 rounded-xl bg-brand-accent hover:bg-sky-300 text-black text-xs font-black">موافقة</button>` : ''}
-                        ${r.status !== 'restocked' ? `<button data-act="ret-restock" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black">استلام وإعادة للمخزون</button>` : ''}
+                        ${isCancelReq && r.status === 'pending' ? `<button data-act="ret-cancel-approve" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black">موافقة وإلغاء الطلب</button>` : ''}
+                        ${r.status === 'pending' && !isCancelReq ? `<button data-act="ret-status" data-id="${id}" data-status="approved" class="px-3 py-1.5 rounded-xl bg-brand-accent hover:bg-sky-300 text-black text-xs font-black">موافقة</button>` : ''}
+                        ${r.status !== 'restocked' && !isCancelReq ? `<button data-act="ret-restock" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black">استلام وإعادة للمخزون</button>` : ''}
                         ${r.status !== 'rejected' ? `<button data-act="ret-status" data-id="${id}" data-status="rejected" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-red-300 text-xs font-bold">رفض</button>` : ''}
                         <button data-act="ret-delete" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-red-950/60 hover:bg-red-900 text-red-300 text-xs font-bold">حذف</button>
                     </div>
                 </div>`;
             }).join('');
+        }
+
+        async function handleCancelRequestApprove(retId) {
+            if (!isCurrentUserAdmin) return;
+            const req = returnRequestsList.find(r => r.id === retId);
+            if (!req || req.status !== 'pending') return;
+            const order = ordersList.find(o => o.id === req.orderId);
+            if (!order) { showToast("⚠️ الطلب مش موجود في آخر 100 طلب، ألغيه يدوياً من تبويب الطلبات"); return; }
+            if (order.status === 'delivered') { showToast("⚠️ الطلب اتسلّم بالفعل، استخدم المرتجع بدل الإلغاء"); return; }
+            if (order.status !== 'cancelled') {
+                const ok = await setOrderStatus(order.id, 'cancelled');
+                if (!ok) return;
+            }
+            try {
+                await updateDoc(doc(db, "return_requests", retId), { status: 'approved' });
+                showToast("تم إلغاء الطلب وتحديث عداد الدفعة");
+            } catch (err) {
+                console.error(err);
+                showToast("⚠️ اتلغى الطلب بس تعذر تحديث حالة طلب الإلغاء");
+            }
         }
 
         async function handleReturnRestock(retId) {
@@ -3149,6 +3379,12 @@
                     } else if (isCancelled) {
                         statusHtml = `<span class="text-xs font-bold text-red-400">هذا الطلب ملغي ولم يتم استلامه</span>`;
                         actionHtml = '';
+                    } else {
+                        let alreadyRequested = false;
+                        try { alreadyRequested = !!localStorage.getItem('cancel_req_' + rec.id); } catch (_) {}
+                        actionHtml += alreadyRequested
+                            ? `<div class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 p-3 rounded-xl">تم إرسال طلب إلغاء لهذا الطلب، وبانتظار رد الإدارة على واتساب.</div>`
+                            : `<button type="button" data-act="open-cancel-form" data-rec="${safeRecJson}" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-red-950/60 border border-red-500/30 text-red-300 font-black text-xs transition-all">طلب إلغاء هذا الطلب</button>`;
                     }
 
                     return `
@@ -3169,13 +3405,26 @@
             }
         };
 
-        function openReturnFormForRecord(recObj) {
+        function openReturnFormForRecord(recObj, mode = 'return') {
             document.getElementById('ret-record-id').value = recObj.id || '';
             document.getElementById('ret-order-id').value = recObj.orderId || '';
             document.getElementById('ret-cust-name').value = recObj.name || '';
             document.getElementById('ret-cust-phone').value = recObj.phone || '';
             document.getElementById('ret-item-summary').value = recObj.itemsSummary || '';
             document.getElementById('ret-selected-title').textContent = recObj.itemsSummary || '';
+            const isCancel = mode === 'cancel';
+            const sel = document.getElementById('ret-type');
+            Array.from(sel.options).forEach(o => {
+                const hide = isCancel ? o.value !== 'cancel_order' : o.value === 'cancel_order';
+                o.hidden = hide; o.disabled = hide;
+            });
+            sel.value = isCancel ? 'cancel_order' : 'exchange_size';
+            document.getElementById('ret-desired-wrap').classList.toggle('hidden', isCancel);
+            document.getElementById('ret-desired-change').value = '';
+            document.getElementById('ret-reason').value = '';
+            document.getElementById('ret-reason-label').textContent = isCancel ? 'سبب الإلغاء *' : 'سبب الاستبدال / الاسترجاع *';
+            document.getElementById('ret-submit-text').textContent = isCancel ? 'إرسال طلب الإلغاء' : 'إرسال طلب الاستبدال / المرتجع';
+            document.getElementById('ret-cancel-note').classList.toggle('hidden', !isCancel);
             const form = document.getElementById('submit-return-form');
             form.dataset.itemsJson = JSON.stringify(recObj.items || []);
             form.classList.remove('hidden');
@@ -3190,6 +3439,8 @@
             const phone = document.getElementById('ret-cust-phone').value;
             const itemSummary = document.getElementById('ret-item-summary').value;
             const returnType = document.getElementById('ret-type').value;
+            const isCancel = returnType === 'cancel_order';
+            const recordIdVal = document.getElementById('ret-record-id').value;
             const desiredChange = document.getElementById('ret-desired-change').value.trim();
             const reason = document.getElementById('ret-reason').value.trim();
             let items = [];
@@ -3211,7 +3462,10 @@
                     createdAt: serverTimestamp()
                 });
 
-                const msg = `*طلب استبدال / مرتجع — ${storeSettings.brandName}* 🔄\n` +
+                if (isCancel) { try { localStorage.setItem('cancel_req_' + recordIdVal, '1'); } catch (_) {} }
+
+                const msg = `*${isCancel ? 'طلب إلغاء طلب' : 'طلب استبدال / مرتجع'} — ${storeSettings.brandName}* ${isCancel ? '❌' : '🔄'}\n` +
+                    (recordIdVal ? `*كود المتابعة:* ${recordIdVal}\n` : '') +
                     `*الاسم:* ${customerName}\n` +
                     `*الموبايل:* ${phone}\n` +
                     `*القطعة:* ${itemSummary}\n` +
@@ -3221,7 +3475,7 @@
 
                 window.open(`https://wa.me/${storeSettings.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
                 closeReturnModal();
-                showToast("تم تسجيل طلب الاستبدال/المرتجع بنجاح وسنتواصل معك فوراً!");
+                showToast(isCancel ? "تم إرسال طلب الإلغاء، وهنراجعه ونتواصل معاك على واتساب" : "تم تسجيل طلب الاستبدال/المرتجع بنجاح وسنتواصل معك فوراً!");
             } catch (err) {
                 console.error(err);
                 showToast("⚠️ تعذر إرسال الطلب، تأكد من نشر قواعد Firestore");
@@ -3321,7 +3575,10 @@
             const checkoutSection = document.getElementById('checkout-form-section');
             const cartFooter = document.getElementById('cart-footer');
 
-            badge.textContent = cart.reduce((sum, item) => sum + item.qty, 0);
+            const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+            badge.textContent = totalQty;
+            const tabCount = document.getElementById('cart-tab-count');
+            if (tabCount) { tabCount.textContent = totalQty; tabCount.classList.toggle('hidden', totalQty === 0); }
 
             if (cart.length === 0) {
                 container.innerHTML = `
@@ -3353,7 +3610,7 @@
                         </div>
                     </div>`).join('');
                 checkoutSection.classList.remove('hidden');
-                cartFooter.classList.remove('hidden');
+                cartFooter.classList.toggle('hidden', cartView === 'orders');
                 updateCartTotals();
             }
             lucide.createIcons();
@@ -3544,6 +3801,7 @@
                     address: address.slice(0, 300),
                     items: cleanItems,
                     totalAmount: total,
+                    ...(currentUser ? { uid: currentUser.uid } : {}),
                     deliveryStatus: 'new',
                     createdAt: serverTimestamp()
                 });
@@ -3636,22 +3894,144 @@
         };
 
         function switchAdminTab(tab) {
-            ['orders', 'reports', 'promos', 'records', 'returns', 'collections', 'products', 'settings'].forEach(t => {
+            ['orders', 'reports', 'promos', 'records', 'returns', 'collections', 'products', 'traffic', 'settings'].forEach(t => {
                 const panel = document.getElementById(`admin-panel-${t}`);
                 const tabBtn = document.getElementById(`admin-tab-${t}`);
                 if (panel) panel.classList.toggle('hidden', t !== tab);
                 if (tabBtn) {
                     tabBtn.className = t === tab
-                        ? "py-3.5 px-3.5 text-xs sm:text-sm font-black border-b-2 border-brand-accent text-brand-accent whitespace-nowrap flex items-center gap-1.5"
-                        : "py-3.5 px-3.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-zinc-400 hover:text-white whitespace-nowrap flex items-center gap-1.5";
+                        ? "px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-black rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full bg-sky-500/15 text-brand-accent border border-sky-500/30"
+                        : "px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent";
                 }
             });
             lucide.createIcons();
         }
 
         window.toggleCart = function () {
-            document.getElementById('cart-drawer').classList.toggle('hidden');
+            const drawer = document.getElementById('cart-drawer');
+            const opening = drawer.classList.contains('hidden');
+            drawer.classList.toggle('hidden');
+            if (opening) setCartView('cart');
         };
+        window.openMyOrders = function () {
+            document.getElementById('cart-drawer').classList.remove('hidden');
+            setCartView('orders');
+        };
+
+        // ---------------------------------------------------------------
+        // طلباتي: حالة كل طلب (من حساب العميل + الأكواد المحفوظة على الجهاز)
+        // ---------------------------------------------------------------
+        const MY_ORDER_STATUS = {
+            new:       { t: 'قيد المراجعة',    d: 'استلمنا طلبك وهنأكده معاك على واتساب.', cls: 'bg-amber-500/20 text-amber-300 border-amber-500/30', step: 1 },
+            confirmed: { t: 'مؤكد وقيد الشحن', d: 'طلبك اتأكد وبيتجهز ويتشحن.',            cls: 'bg-sky-500/20 text-sky-300 border-sky-500/30',       step: 2 },
+            delivered: { t: 'تم التسليم ✅',    d: '',                                      cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30', step: 3 },
+            cancelled: { t: 'ملغي',             d: 'الطلب ده اتلغى.',                       cls: 'bg-red-500/20 text-red-300 border-red-500/30',       step: 0 }
+        };
+        const CART_TAB_ON  = "flex-1 py-2.5 rounded-xl text-sm font-black bg-sky-500/15 text-brand-accent border border-sky-500/30 flex items-center justify-center gap-2";
+        const CART_TAB_OFF = "flex-1 py-2.5 rounded-xl text-sm font-bold text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent flex items-center justify-center gap-2";
+
+        window.setCartView = function (v) {
+            cartView = v === 'orders' ? 'orders' : 'cart';
+            const isOrders = cartView === 'orders';
+            document.getElementById('cart-body').classList.toggle('hidden', isOrders);
+            document.getElementById('cart-orders-view').classList.toggle('hidden', !isOrders);
+            document.getElementById('cart-footer').classList.toggle('hidden', isOrders || cart.length === 0);
+            document.getElementById('cart-tab-cart').className = isOrders ? CART_TAB_OFF : CART_TAB_ON;
+            document.getElementById('cart-tab-orders').className = isOrders ? CART_TAB_ON : CART_TAB_OFF;
+            lucide.createIcons();
+            if (isOrders) loadMyOrders();
+        };
+
+        async function loadMyOrders() {
+            const box = document.getElementById('my-orders-list');
+            if (!box) return;
+            box.innerHTML = `<div class="text-center py-8 text-xs text-zinc-400">جاري تحميل طلباتك...</div>`;
+            try {
+                const byId = new Map();
+                const savedCodes = getSavedTrackingCodes();
+                if (currentUser) {
+                    const snap = await getDocs(query(collection(db, "customer_records"), where("uid", "==", currentUser.uid)));
+                    snap.forEach(d => {
+                        byId.set(d.id, { id: d.id, ...d.data() });
+                        if (!savedCodes.includes(d.id)) rememberTrackingCode(d.id);
+                    });
+                }
+                for (const code of savedCodes) {
+                    if (byId.has(code)) continue;
+                    try {
+                        const s = await getDoc(doc(db, "customer_records", code));
+                        if (s.exists()) byId.set(code, { id: code, ...s.data() });
+                    } catch (_) { /* كود قديم أو غير صالح */ }
+                }
+                const ms = (r) => (r.createdAt && r.createdAt.toMillis ? r.createdAt.toMillis() : 0);
+                renderMyOrders([...byId.values()].sort((a, b) => ms(b) - ms(a)));
+            } catch (err) {
+                console.error("my orders error:", err);
+                box.innerHTML = `<p class="text-xs text-red-400 text-center py-6">تعذر تحميل الطلبات، جرب تحديث الصفحة. (لو المشكلة مستمرة تأكد إن قواعد Firestore المحدثة منشورة.)</p>`;
+            }
+        }
+
+        function renderMyOrders(list) {
+            const box = document.getElementById('my-orders-list');
+            if (!box) return;
+            if (list.length === 0) {
+                box.innerHTML = `
+                    <div class="text-center py-10 space-y-3">
+                        <div class="w-16 h-16 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center mx-auto text-zinc-500"><i data-lucide="package-check" class="w-8 h-8"></i></div>
+                        <p class="font-bold text-zinc-300">${currentUser ? 'مفيش طلبات مسجلة على حسابك لسه' : 'مفيش طلبات على الجهاز ده'}</p>
+                        <p class="text-xs text-zinc-500 leading-relaxed">${currentUser ? 'الطلبات الجديدة اللي هتعملها وانت مسجل دخول هتظهر هنا.' : 'سجل دخول (أو بحساب جوجل) قبل ما تطلب، وهتشوف حالة كل طلباتك هنا.'}</p>
+                        ${currentUser ? '' : `<button onclick="toggleCart(); openAuthModal('login')" class="px-5 py-2.5 rounded-xl bg-brand-accent hover:bg-sky-300 text-black font-black text-xs">تسجيل الدخول</button>`}
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+            const stepLabels = ['تم الطلب', 'مؤكد / قيد الشحن', 'تم التسليم'];
+            box.innerHTML = list.map(rec => {
+                const st = MY_ORDER_STATUS[rec.deliveryStatus] || MY_ORDER_STATUS.new;
+                const items = Array.isArray(rec.items) ? rec.items : [];
+                const itemsSummary = items.map(it => `${it.name}${it.color ? ` (${it.color})` : ''} - مقاس ${it.size} × ${it.qty}`).join(' | ');
+                const date = rec.createdAt && rec.createdAt.toDate ? rec.createdAt.toDate().toLocaleDateString('ar-EG') : '';
+                const daysLeft = getRecordDaysLeft(rec);
+                const stepper = st.step === 0 ? '' : `
+                    <div class="flex items-start justify-between gap-1">
+                        ${stepLabels.map((lbl, i) => `
+                            <div class="flex-1 flex flex-col items-center gap-1 text-center">
+                                <span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black ${i < st.step ? 'bg-brand-accent text-black' : 'bg-zinc-800 text-zinc-500'}">${i < st.step ? '✓' : i + 1}</span>
+                                <span class="text-[10px] leading-tight ${i < st.step ? 'text-zinc-200 font-bold' : 'text-zinc-500'}">${lbl}</span>
+                            </div>`).join('')}
+                    </div>`;
+                const recObj = esc(JSON.stringify({ id: rec.id, orderId: rec.orderId || '', name: rec.name, phone: rec.phone, itemsSummary, items }));
+                let actions = '';
+                if (rec.deliveryStatus === 'delivered') {
+                    actions = daysLeft > 0
+                        ? `<div class="text-[11px] text-emerald-400 font-bold">متبقي ${daysLeft} يوم للاستبدال/المرتجع</div>
+                           <button data-act="my-order-act" data-mode="return" data-rec="${recObj}" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs">طلب استبدال / مرتجع</button>`
+                        : `<div class="text-[11px] text-red-400 font-bold">انتهت مدة الاستبدال والمرتجع (10 أيام)</div>`;
+                } else if (rec.deliveryStatus !== 'cancelled') {
+                    let requested = false;
+                    try { requested = !!localStorage.getItem('cancel_req_' + rec.id); } catch (_) {}
+                    actions = requested
+                        ? `<div class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 p-2.5 rounded-xl">تم إرسال طلب إلغاء وبانتظار رد الإدارة.</div>`
+                        : `<button data-act="my-order-act" data-mode="cancel" data-rec="${recObj}" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-red-950/60 border border-red-500/30 text-red-300 font-black text-xs">طلب إلغاء الطلب</button>`;
+                }
+                return `
+                <div class="bg-brand-card border border-brand-border rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-black px-2.5 py-1 rounded-lg border ${st.cls}">${st.t}</span>
+                        <span class="text-[11px] text-zinc-500">${esc(date)}</span>
+                    </div>
+                    ${stepper}
+                    ${st.d ? `<p class="text-xs text-zinc-400">${st.d}</p>` : ''}
+                    <ul class="list-disc list-inside text-xs text-zinc-300 space-y-0.5">${items.map(it => `<li>${esc(it.name)}${it.color ? ` (${esc(it.color)})` : ''} — مقاس <strong>${esc(it.size)}</strong> × ${num(it.qty, 1)}</li>`).join('')}</ul>
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="text-zinc-400">الإجمالي: <strong class="text-white">${fmt(rec.totalAmount)} ج.م</strong></span>
+                        <span class="font-mono text-zinc-500 select-all" dir="ltr" title="كود المتابعة">${esc(rec.id)}</span>
+                    </div>
+                    ${actions}
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
         window.openSizeGuide = function () {
             const modal = document.getElementById('size-guide-modal');
             modal.classList.remove('hidden'); modal.classList.add('flex');
@@ -3679,6 +4059,7 @@
             const { act, id } = el.dataset;
             const DESTRUCTIVE = ['order-delete', 'record-delete', 'ret-delete', 'promo-delete', 'delete-product', 'delete-col'];
             if (DESTRUCTIVE.includes(act) && !confirm('متأكد من الحذف؟ لا يمكن التراجع عن العملية.')) return;
+            if (act === 'ret-cancel-approve' && !confirm('تأكيد إلغاء الطلب نهائياً؟')) return;
             switch (act) {
                 case 'size': selectedSizes[id] = el.dataset.size; renderStoreProducts(); break;
                 case 'pd-size': selectedSizes[id] = el.dataset.size; renderProductDetailModal(id); renderStoreProducts(); break;
@@ -3700,6 +4081,11 @@
                 case 'promo-delete': deletePromoCode(id); break;
                 case 'record-delete': if (isCurrentUserAdmin) deleteDoc(doc(db, "customer_records", id)); break;
                 case 'open-ret-form': openReturnFormForRecord(JSON.parse(el.dataset.rec)); break;
+                case 'cart-view': setCartView(el.dataset.view); break;
+                case 'my-orders-refresh': loadMyOrders(); break;
+                case 'my-order-act': toggleCart(); openReturnModal(); openReturnFormForRecord(JSON.parse(el.dataset.rec), el.dataset.mode === 'cancel' ? 'cancel' : 'return'); break;
+                case 'open-cancel-form': openReturnFormForRecord(JSON.parse(el.dataset.rec), 'cancel'); break;
+                case 'ret-cancel-approve': handleCancelRequestApprove(id); break;
                 case 'ret-status': if (isCurrentUserAdmin) updateDoc(doc(db, "return_requests", id), { status: el.dataset.status }); break;
                 case 'ret-restock': handleReturnRestock(id); break;
                 case 'ret-delete': if (isCurrentUserAdmin) deleteDoc(doc(db, "return_requests", id)); break;
@@ -3707,6 +4093,8 @@
             }
         });
 
+        if (/FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(navigator.userAgent)) document.getElementById('google-inapp-hint').classList.remove('hidden');
+        trackVisit();
         renderAdminGovRatesInputs();
         syncCheckoutGovernorateDropdown();
         renderFormImagesGallery();
