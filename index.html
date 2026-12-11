@@ -158,11 +158,11 @@
     <section class="relative overflow-hidden border-b border-brand-border">
         <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-sky-900/25 via-brand-black to-brand-black pointer-events-none"></div>
 
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 relative z-10 grid grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,48rem)_minmax(0,1fr)] gap-4 lg:gap-8 items-center">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 relative z-10 grid grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,44rem)_minmax(0,1fr)] gap-5 lg:gap-8 items-center lg:max-w-[100rem]">
             <!-- فيديو اليمين (بيتتحكم فيه من لوحة الإدارة ← الإعدادات) -->
-            <div id="hero-video-right" class="hidden order-2 lg:order-1 justify-self-center w-full max-w-[16rem] lg:max-w-[15rem] xl:max-w-[17rem]"></div>
+            <div id="hero-video-right" class="hidden order-2 lg:order-1 col-span-2 lg:col-span-1 justify-self-center w-full max-w-xl lg:max-w-[34rem]"></div>
             <!-- فيديو الشمال -->
-            <div id="hero-video-left" class="hidden order-3 lg:order-3 justify-self-center w-full max-w-[16rem] lg:max-w-[15rem] xl:max-w-[17rem]"></div>
+            <div id="hero-video-left" class="hidden order-3 lg:order-3 col-span-2 lg:col-span-1 justify-self-center w-full max-w-xl lg:max-w-[34rem]"></div>
             <div class="w-full space-y-6 text-center col-span-2 lg:col-span-1 lg:col-start-2 order-1 lg:order-2">
                 <div class="mx-auto w-32 h-32 sm:w-44 sm:h-44 lg:w-52 lg:h-52 rounded-3xl bg-black border-2 border-brand-gold/60 p-2 shadow-2xl shadow-amber-500/20 flex items-center justify-center ring-4 ring-sky-500/10">
                     <img id="hero-logo-img" src="logo.jpg" alt="Al5oagh Lakost Emblem" class="w-full h-full object-contain rounded-2xl">
@@ -977,17 +977,29 @@
                         <!-- فيديوهات الصفحة الرئيسية -->
                         <div class="bg-black/60 border border-amber-500/30 rounded-2xl p-4 space-y-3">
                             <div>
-                                <span class="text-sm font-black text-amber-400 block">فيديوهات جنب اللوجو (الصفحة الرئيسية)</span>
-                                <span class="text-[11px] text-zinc-400 leading-relaxed block">الصق رابط الفيديو. المقبول: رابط يوتيوب (عادي أو Shorts)، أو رابط ملف مباشر https ينتهي بـ .mp4 أو .webm، أو رابط جوجل درايف (ملف مشاركة "أي حد معاه الرابط"). سيب الخانة فاضية لو مش عايز فيديو. الفيديو بيشتغل تلقائي وبدون صوت ويتكرر.</span>
+                                <span class="text-sm font-black text-amber-400 block">فيديوهات جنب اللوجو (الصفحة الرئيسية — بالعرض)</span>
+                                <span class="text-[11px] text-zinc-400 leading-relaxed block">ارفع فيديو من جهازك (mp4 أو webm، لحد <strong class="text-zinc-200">4 ميجا</strong>، الأفضل 8–15 ثانية بالعرض 16:9) أو الصق رابط يوتيوب / ملف mp4 مباشر / جوجل درايف. بعد الرفع أو اللصق اضغط "حفظ الإعدادات". سيب الخانة فاضية لو مش عايز فيديو. الفيديو بيشتغل تلقائي وبدون صوت ويتكرر.</span>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-xs font-bold text-zinc-400 mb-1.5">فيديو اليمين</label>
-                                    <input type="url" id="set-hero-video-right" dir="ltr" placeholder="https://..." class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-xs text-white outline-none text-left">
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold text-zinc-400">فيديو اليمين</label>
+                                    <input type="text" id="set-hero-video-right" oninput="refreshHeroVideoStatus('right')" dir="ltr" placeholder="رابط، أو ارفع فيديو من الزرار" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-xs text-white outline-none text-left">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <label for="hero-video-file-right" class="cursor-pointer py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black text-xs">رفع فيديو من الجهاز</label>
+                                        <input type="file" id="hero-video-file-right" accept="video/mp4,video/webm" onchange="uploadHeroVideo('right', event)" class="hidden">
+                                        <button type="button" onclick="document.getElementById('set-hero-video-right').value=''; refreshHeroVideoStatus('right')" class="py-1.5 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs">مسح</button>
+                                        <span id="hero-video-status-right" class="text-[11px] text-zinc-400"></span>
+                                    </div>
                                 </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-zinc-400 mb-1.5">فيديو الشمال</label>
-                                    <input type="url" id="set-hero-video-left" dir="ltr" placeholder="https://..." class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-xs text-white outline-none text-left">
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-bold text-zinc-400">فيديو الشمال</label>
+                                    <input type="text" id="set-hero-video-left" oninput="refreshHeroVideoStatus('left')" dir="ltr" placeholder="رابط، أو ارفع فيديو من الزرار" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-xs text-white outline-none text-left">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <label for="hero-video-file-left" class="cursor-pointer py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black text-xs">رفع فيديو من الجهاز</label>
+                                        <input type="file" id="hero-video-file-left" accept="video/mp4,video/webm" onchange="uploadHeroVideo('left', event)" class="hidden">
+                                        <button type="button" onclick="document.getElementById('set-hero-video-left').value=''; refreshHeroVideoStatus('left')" class="py-1.5 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs">مسح</button>
+                                        <span id="hero-video-status-left" class="text-[11px] text-zinc-400"></span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1853,9 +1865,12 @@
         // ---------------------------------------------------------------
         function parseVideoUrl(raw) {
             const v = String(raw || '').trim();
-            if (!v || !/^https:\/\//i.test(v)) return null;
+            if (!v) return null;
+            const up = v.match(/^upload:([a-z0-9]{8,32}):(\d{1,3}):(mp4|webm)$/);
+            if (up) return { type: 'upload', vid: up[1], total: Number(up[2]), mime: up[3] === 'mp4' ? 'video/mp4' : 'video/webm' };
             let m = v.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-            if (m) return { type: 'youtube', id: m[1] };
+            if (m && /^https:\/\//i.test(v)) return { type: 'youtube', id: m[1] };
+            if (!/^https:\/\//i.test(v)) return null;
             m = v.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/);
             if (m) return { type: 'drive', id: m[1] };
             if (/^https:\/\/[^\s"'<>]+\.(mp4|webm|m4v|mov)(\?[^\s"'<>]*)?$/i.test(v)) return { type: 'file', url: v };
@@ -1870,11 +1885,14 @@
                 inner = `<iframe src="${src}" class="${frame}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" title="فيديو"></iframe>`;
             } else if (info.type === 'drive') {
                 inner = `<iframe src="https://drive.google.com/file/d/${info.id}/preview" class="${frame}" allow="autoplay" loading="lazy" title="فيديو"></iframe>`;
+            } else if (info.type === 'upload') {
+                inner = `<video data-upload="${esc(info.vid)}" class="${frame} object-cover" autoplay muted loop playsinline></video>
+                         <button type="button" data-act="hero-video-mute" class="absolute bottom-2 left-2 w-9 h-9 rounded-full bg-black/70 border border-white/20 text-white text-base flex items-center justify-center" aria-label="تشغيل/كتم الصوت">🔇</button>`;
             } else {
                 inner = `<video src="${esc(info.url)}" class="${frame} object-cover" autoplay muted loop playsinline preload="metadata"></video>
                          <button type="button" data-act="hero-video-mute" class="absolute bottom-2 left-2 w-9 h-9 rounded-full bg-black/70 border border-white/20 text-white text-base flex items-center justify-center" aria-label="تشغيل/كتم الصوت">🔇</button>`;
             }
-            return `<div class="relative aspect-[9/16] rounded-3xl overflow-hidden bg-black border-2 border-brand-gold/40 shadow-2xl shadow-amber-500/10 ring-4 ring-sky-500/10">${inner}</div>`;
+            return `<div class="relative aspect-video rounded-2xl overflow-hidden bg-black border-2 border-brand-gold/40 shadow-2xl shadow-amber-500/10 ring-4 ring-sky-500/10">${inner}</div>`;
         }
 
         function renderHeroVideos() {
@@ -1888,14 +1906,132 @@
                 if (el.dataset.key !== key) {          // ما نعيدش تحميل الفيديو لو ماتغيّرش
                     el.innerHTML = infos[i] ? videoSlotHtml(infos[i]) : '';
                     el.dataset.key = key;
+                    if (infos[i] && infos[i].type === 'upload') attachUploadedVideo(el, infos[i], key);
                 }
                 el.classList.toggle('hidden', !infos[i]);
-                // لو فيديو واحد بس: ياخد نص الشاشة في الموبايل ومتوسّط
-                el.classList.toggle('col-span-2', count === 1);
-                el.classList.toggle('lg:col-span-1', count === 1);
                 if (count === 1) el.classList.add(id === 'hero-video-right' ? 'lg:col-start-1' : 'lg:col-start-3');
                 else { el.classList.remove('lg:col-start-1'); el.classList.remove('lg:col-start-3'); }
             });
+        }
+
+
+        // ---------------------------------------------------------------
+        // فيديو مرفوع من لوحة الإدارة: متخزّن على أجزاء في Firestore (collection: video_chunks)
+        // ---------------------------------------------------------------
+        const VIDEO_MAX_BYTES = 4 * 1024 * 1024;
+        const VIDEO_CHUNK_BYTES = 525000;   // يطلع 700000 حرف base64 (أقل من حد المستند 1 ميجا)
+
+        function idbOpen() {
+            return new Promise((resolve, reject) => {
+                const r = indexedDB.open('al_video_cache', 1);
+                r.onupgradeneeded = () => r.result.createObjectStore('v');
+                r.onsuccess = () => resolve(r.result);
+                r.onerror = () => reject(r.error);
+            });
+        }
+        async function idbGet(key) {
+            try {
+                const dbi = await idbOpen();
+                return await new Promise((resolve) => {
+                    const q = dbi.transaction('v').objectStore('v').get(key);
+                    q.onsuccess = () => resolve(q.result || null);
+                    q.onerror = () => resolve(null);
+                });
+            } catch (e) { return null; }
+        }
+        async function idbPut(key, val) {
+            try {
+                const dbi = await idbOpen();
+                dbi.transaction('v', 'readwrite').objectStore('v').put(val, key);
+            } catch (e) {}
+        }
+        function b64ToBytes(b64) {
+            const bin = atob(b64);
+            const out = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+            return out;
+        }
+
+        async function fetchUploadedVideoBlob(info) {
+            const cached = await idbGet(info.vid);
+            if (cached instanceof Blob) return cached;
+            const snaps = await Promise.all(
+                Array.from({ length: info.total }, (_, i) => getDoc(doc(db, "video_chunks", `${info.vid}_${i}`)))
+            );
+            const parts = snaps.map(sn => {
+                if (!sn.exists()) throw new Error('chunk missing');
+                return b64ToBytes(String(sn.data().data || ''));
+            });
+            const blob = new Blob(parts, { type: info.mime });
+            idbPut(info.vid, blob);
+            return blob;
+        }
+
+        async function attachUploadedVideo(el, info, key) {
+            try {
+                const blob = await fetchUploadedVideoBlob(info);
+                if (el.dataset.key !== key) return;       // الإعداد اتغيّر وإحنا بنحمّل
+                const v = el.querySelector('video');
+                if (!v) return;
+                v.src = URL.createObjectURL(blob);
+                v.play().catch(() => {});
+            } catch (e) {
+                console.warn('hero video load failed:', e && e.message);
+                el.classList.add('hidden');
+            }
+        }
+
+        window.refreshHeroVideoStatus = function (slot) {
+            const val = document.getElementById(`set-hero-video-${slot}`).value.trim();
+            const st = document.getElementById(`hero-video-status-${slot}`);
+            if (!st) return;
+            const info = parseVideoUrl(val);
+            st.textContent = !val ? '' : (info ? (info.type === 'upload' ? '✅ فيديو مرفوع (اضغط حفظ الإعدادات)' : '✅ رابط مقبول') : '⚠️ رابط غير مدعوم');
+            st.className = 'text-[11px] ' + (!val ? 'text-zinc-400' : (info ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold'));
+        };
+
+        window.uploadHeroVideo = async function (slot, event) {
+            if (!isCurrentUserAdmin) return;
+            const file = event.target.files && event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            const ext = file.type === 'video/mp4' ? 'mp4' : (file.type === 'video/webm' ? 'webm' : '');
+            if (!ext) { showToast("⚠️ الصيغة لازم تكون mp4 أو webm"); return; }
+            if (file.size > VIDEO_MAX_BYTES) {
+                showToast(`⚠️ حجم الفيديو ${(file.size / 1048576).toFixed(1)} ميجا. الحد الأقصى 4 ميجا — قصّره أو ضغطه الأول.`);
+                return;
+            }
+            const st = document.getElementById(`hero-video-status-${slot}`);
+            const input = document.getElementById(`set-hero-video-${slot}`);
+            try {
+                const buf = new Uint8Array(await file.arrayBuffer());
+                const total = Math.ceil(buf.length / VIDEO_CHUNK_BYTES);
+                const vid = randomVisitId(16);
+                for (let i = 0; i < total; i++) {
+                    if (st) { st.textContent = `جاري الرفع... ${i + 1} / ${total}`; st.className = 'text-[11px] text-amber-400 font-bold'; }
+                    const slice = buf.subarray(i * VIDEO_CHUNK_BYTES, (i + 1) * VIDEO_CHUNK_BYTES);
+                    let bin = '';
+                    for (let j = 0; j < slice.length; j += 0x8000) bin += String.fromCharCode.apply(null, slice.subarray(j, j + 0x8000));
+                    await setDoc(doc(db, "video_chunks", `${vid}_${i}`), { vid, n: i, data: btoa(bin) });
+                }
+                input.value = `upload:${vid}:${total}:${ext}`;
+                refreshHeroVideoStatus(slot);
+                showToast("تم رفع الفيديو ✅ اضغط 'حفظ الإعدادات' لنشره");
+            } catch (err) {
+                console.error(err);
+                if (st) { st.textContent = '⚠️ فشل الرفع'; st.className = 'text-[11px] text-red-400 font-bold'; }
+                showToast("⚠️ تعذر رفع الفيديو: تأكد من قواعد Firestore (video_chunks) وإنك أدمن");
+            }
+        };
+
+        async function deleteUploadedVideoChunks(value) {
+            const info = parseVideoUrl(value);
+            if (!info || info.type !== 'upload') return;
+            try {
+                const b = writeBatch(db);
+                for (let i = 0; i < info.total; i++) b.delete(doc(db, "video_chunks", `${info.vid}_${i}`));
+                await b.commit();
+            } catch (e) { console.warn('old video cleanup:', e && e.message); }
         }
 
         function applyStoreSettingsToUI() {
@@ -1930,6 +2066,7 @@
             document.getElementById('set-hero-video-right').value = storeSettings.heroVideoRight;
             document.getElementById('set-hero-video-left').value = storeSettings.heroVideoLeft;
             renderHeroVideos();
+            refreshHeroVideoStatus('right'); refreshHeroVideoStatus('left');
 
             renderAdminGovRatesInputs();
             syncCheckoutGovernorateDropdown();
@@ -2627,8 +2764,13 @@
                 }
                 updated[field] = raw;
             }
+            const oldVideos = [storeSettings.heroVideoRight, storeSettings.heroVideoLeft];
             try {
                 await setDoc(doc(db, "settings", "store"), updated, { merge: true });
+                // مسح أجزاء الفيديو القديم لو اتبدّل أو اتمسح
+                [['heroVideoRight', oldVideos[0]], ['heroVideoLeft', oldVideos[1]]].forEach(([f, old]) => {
+                    if (old && old !== updated[f]) deleteUploadedVideoChunks(old);
+                });
                 showToast("تم حفظ إعدادات المتجر وتسعيرة المحافظات بنجاح!");
             } catch (err) {
                 showToast("⚠️ تعذر حفظ الإعدادات");
