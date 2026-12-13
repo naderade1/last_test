@@ -2249,7 +2249,7 @@
                                             ${isSoldOut ? 'اكتملت حجوزات هذه الدفعة!' : `متبقي ${remaining} قطعة`}
                                         </span>
                                         <span class="font-black ${isSoldOut ? 'text-red-400' : 'text-white'} bg-zinc-900 px-2 py-0.5 rounded-md">
-                                            ${isSoldOut ? 'مكتمل' : `من ${batchTotal}`}
+                                            ${isSoldOut ? 'مكتمل' : ''}
                                         </span>
                                     </div>
                                     <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
@@ -2419,7 +2419,7 @@
             document.getElementById('pd-stock-bar').innerHTML = `
                 <div class="flex items-center justify-between text-xs bg-black/70 border border-zinc-800 px-3.5 py-2.5 rounded-xl">
                     <span class="text-zinc-300 font-bold">${isSoldOut ? 'اكتمل العدد في الدفعة' : `متبقي ${remaining} قطعة`}</span>
-                    <span class="font-black ${isSoldOut ? 'text-red-400' : 'text-emerald-400'}">${isSoldOut ? 'نفذت الكمية' : `من ${batchTotal}`}</span>
+                    <span class="font-black ${isSoldOut ? 'text-red-400' : 'text-emerald-400'}">${isSoldOut ? 'نفذت الكمية' : ''}</span>
                 </div>
                 <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden mt-2">
                     <div class="h-full rounded-full transition-all duration-500 ${isSoldOut ? 'bg-red-500' : (remaining <= 3 ? 'bg-gradient-to-l from-amber-400 to-orange-500' : 'bg-brand-accent')}" style="width: ${Math.round((remaining / batchTotal) * 100)}%"></div>
@@ -2640,7 +2640,7 @@
             const nextVal = Math.max(0, Math.min(max, num(prod.reservedCount) + delta));
             try {
                 await updateDoc(doc(db, "products", id), { reservedCount: nextVal });
-                showToast(`تم تحديث المحجوز إلى ${nextVal} من ${max}`);
+                showToast(`تم تحديث المتبقي إلى ${max - nextVal} من ${max}`);
             } catch (err) {
                 showToast("⚠️ تعذر التحديث");
             }
@@ -2813,10 +2813,10 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="flex items-center gap-2 bg-black border border-brand-border px-2.5 py-1.5 rounded-xl text-xs">
-                            <span class="text-zinc-400">المحجوز:</span>
-                            <button data-act="batch" data-id="${id}" data-delta="-1" class="w-6 h-6 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-black text-white">-</button>
-                            <span class="font-black text-amber-400 px-1">${num(p.reservedCount)} / ${num(p.batchTotal, 12)}</span>
-                            <button data-act="batch" data-id="${id}" data-delta="1" class="w-6 h-6 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-black text-white">+</button>
+                            <span class="text-zinc-400">المتبقي:</span>
+                            <button data-act="batch" data-id="${id}" data-delta="1" class="w-6 h-6 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-black text-white" title="تقليل المتبقي (حجز قطعة)">-</button>
+                            <span class="font-black text-amber-400 px-1">${productStock(p).remaining} من ${productStock(p).batchTotal}</span>
+                            <button data-act="batch" data-id="${id}" data-delta="-1" class="w-6 h-6 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-black text-white" title="زيادة المتبقي (إلغاء حجز)">+</button>
                         </div>
                         <button data-act="edit-product" data-id="${id}" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-400" title="تعديل"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
                         <button data-act="delete-product" data-id="${id}" class="p-2 rounded-xl bg-red-950/60 hover:bg-red-900 text-red-400" title="حذف"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
