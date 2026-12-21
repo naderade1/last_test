@@ -151,7 +151,6 @@
                         <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
                         <span>متابعة طلبي / استبدال ومرتجع</span>
                     </button>
-                    <span id="hero-page-buttons" class="contents"></span>
                 </div>
             </div>
         </div>
@@ -159,6 +158,7 @@
 
     <!-- 4. الكتالوج -->
     <section id="catalog" class="py-12 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div id="catalog-page-buttons" class="hidden flex-wrap items-center gap-2 sm:gap-3 mb-8"></div>
         <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
             <div>
                 <span class="text-brand-accent font-bold text-xs sm:text-sm tracking-wider uppercase block mb-2">DROP #01 — LIMITED BATCHES</span>
@@ -592,6 +592,15 @@
                     <i data-lucide="layout-grid" class="w-4 h-4 shrink-0"></i>
                     <span>الصفحات</span>
                 </button>
+                <button data-act="admin-tab" data-tab="requests" id="admin-tab-requests" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent">
+                    <i data-lucide="check-square" class="w-4 h-4 shrink-0"></i>
+                    <span id="admin-tab-requests-label">الموافقات</span>
+                    <span id="requests-badge" class="hidden md:ms-auto bg-amber-500 text-black text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+                <button data-act="admin-tab" data-tab="admins" id="admin-tab-admins" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent">
+                    <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+                    <span>الأدمنز</span>
+                </button>
                 <button data-act="admin-tab" data-tab="traffic" id="admin-tab-traffic" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent">
                     <i data-lucide="activity" class="w-4 h-4 shrink-0"></i>
                     <span>الزيارات</span>
@@ -611,7 +620,7 @@
                         <p class="text-xs text-zinc-300 leading-relaxed">
                             عند الضغط على <strong>"تم التسليم للعميل ✅"</strong>، يبدأ عداد الـ <strong>10 أيام</strong> الفعلي للضمان والاستبدال في سجل العميل.
                         </p>
-                        <button type="button" onclick="exportOrdersToExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shrink-0 shadow-lg shadow-emerald-900/30">
+                        <button type="button" id="export-orders-btn" onclick="exportOrdersToExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shrink-0 shadow-lg shadow-emerald-900/30">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
                             <span>تصدير الفواتير (Excel)</span>
                         </button>
@@ -768,7 +777,7 @@
                                 <i data-lucide="plus-circle" class="w-5 h-5 text-brand-accent"></i>
                                 <span>إضافة منتج جديد للدفعة</span>
                             </h4>
-                            <button type="button" onclick="seedDefaultJackets()" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5">
+                            <button type="button" id="seed-jackets-btn" onclick="seedDefaultJackets()" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5">
                                 <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                                 <span>تعبئة 4 موديلات جواكيت جاهزة</span>
                             </button>
@@ -884,7 +893,7 @@
 
                 <!-- ح) الإعدادات -->
                 <div id="admin-panel-pages" class="hidden space-y-6">
-                    <div class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
+                    <div id="page-form-card" class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
                         <h4 class="font-black text-base text-white flex items-center gap-2" id="page-form-title">
                             <i data-lucide="layout-grid" class="w-5 h-5 text-brand-accent"></i>
                             <span>إضافة صفحة جديدة (مثل: عطور، أحذية...)</span>
@@ -940,6 +949,46 @@
                     <div class="space-y-3">
                         <h4 class="font-black text-base text-white">الصفحات الحالية:</h4>
                         <div id="admin-pages-list" class="space-y-3"></div>
+                    </div>
+                </div>
+
+                <div id="admin-panel-requests" class="hidden space-y-4">
+                    <p id="requests-intro" class="text-xs text-zinc-300 leading-relaxed bg-brand-card border border-brand-border rounded-2xl p-4"></p>
+                    <div id="admin-requests-list" class="space-y-3"></div>
+                </div>
+
+                <div id="admin-panel-admins" class="hidden space-y-6">
+                    <div class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
+                        <h4 class="font-black text-base text-white flex items-center gap-2" id="admin-form-title">
+                            <i data-lucide="user-plus" class="w-5 h-5 text-brand-accent"></i>
+                            <span>إضافة أدمن</span>
+                        </h4>
+                        <p class="text-[11px] text-zinc-400 leading-relaxed">الأدمن بيدخل بنفس الإيميل ده (بحساب جوجل أو إيميل مفعّل). بيشوف لوحة الصفحات اللي تختارها له بس، وأي إضافة أو تعديل أو حذف منه بيتبعت لك للموافقة. بيقدر يدير الطلبات والمتبقي من القطع بدون موافقة، لكن إلغاء الطلب وحذفه ليك أنت بس.</p>
+                        <form id="admin-admins-form" onsubmit="saveAdminToFirebase(event)" class="space-y-3">
+                            <input type="hidden" id="adm-edit-email">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-zinc-400 mb-1">إيميل الأدمن *</label>
+                                    <input type="email" id="adm-email" required dir="ltr" maxlength="120" placeholder="name@gmail.com" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-sm text-white outline-none text-left">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-zinc-400 mb-1">الاسم (اختياري)</label>
+                                    <input type="text" id="adm-name" maxlength="60" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-zinc-400 mb-1.5">الصفحات اللي يديرها *</label>
+                                <div id="adm-pages-box" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="submit" class="py-2.5 px-6 rounded-xl bg-brand-accent hover:bg-sky-300 text-black font-black text-sm"><span id="adm-save-text">إضافة الأدمن</span></button>
+                                <button type="button" id="adm-cancel-btn" onclick="resetAdminForm()" class="hidden py-2.5 px-4 rounded-xl bg-zinc-800 text-zinc-300 font-bold text-xs">إلغاء التعديل</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="space-y-3">
+                        <h4 class="font-black text-base text-white">الأدمنز الحاليين:</h4>
+                        <div id="admin-admins-list" class="space-y-3"></div>
                     </div>
                 </div>
 
@@ -1394,6 +1443,16 @@
         let cartView = 'cart';
         let currentUser = null;
         let isCurrentUserAdmin = false;
+        let currentAdminRole = 'main';      // main | admin  (مستند أدمن من غير role = main)
+        let currentAdminPages = [];
+        let adminsList = [];
+        let changeRequestsList = [];
+        let adminsUnsub = null, requestsUnsub = null;
+        let resubmitRequestId = '';
+        const ALL_ADMIN_TABS = ['orders', 'reports', 'promos', 'records', 'returns', 'collections', 'products', 'pages', 'requests', 'admins', 'traffic', 'settings'];
+        const NON_MAIN_TABS = ['orders', 'collections', 'products', 'pages', 'requests'];
+        const isMainAdmin = () => isCurrentUserAdmin && currentAdminRole === 'main';
+        const canManagePage = (pid) => isMainAdmin() || (isCurrentUserAdmin && currentAdminPages.includes(pid));
         let ordersUnsub = null;
         let recordsUnsub = null;
         let returnsUnsub = null;
@@ -1614,7 +1673,12 @@
             if (!user || !user.email) return { exists: false };
             try {
                 const snap = await getDoc(doc(db, "admins", user.email.toLowerCase()));
-                return { exists: snap.exists() };
+                const d = snap.exists() ? (snap.data() || {}) : {};
+                return {
+                    exists: snap.exists(),
+                    role: d.role === 'admin' ? 'admin' : 'main',
+                    pages: Array.isArray(d.pages) ? d.pages.filter(x => typeof x === 'string').slice(0, 30) : []
+                };
             } catch (e) {
                 return { exists: false };
             }
@@ -1640,6 +1704,8 @@
 
             const adminCheck = await checkIsAdmin(currentUser);
             isCurrentUserAdmin = adminCheck.exists && currentUser.emailVerified === true;
+            currentAdminRole = adminCheck.role || 'main';
+            currentAdminPages = adminCheck.pages || [];
 
             if (adminCheck.exists && !currentUser.emailVerified) {
                 showToast("⚠️ فعّل إيميلك من اللينك اللي وصلك عشان تفتح لوحة الإدارة");
@@ -1654,8 +1720,8 @@
             if (isCurrentUserAdmin) {
                 adminBtn.classList.remove('hidden');
                 adminBtn.classList.add('flex');
-                document.getElementById('admin-logged-email').textContent = `مسجل كأدمن: ${currentUser.email}`;
                 startAdminListeners();
+                applyAdminRoleUI();
             } else {
                 adminBtn.classList.add('hidden');
                 adminBtn.classList.remove('flex');
@@ -2141,8 +2207,12 @@
             const browse = document.getElementById('hero-browse-text');
             if (browse) browse.textContent = isMain ? 'تصفح الجواكيت المتاحة' : `تصفح ${page ? page.name : ''}`;
             const others = pages.filter(p => p.id !== currentPageId);
-            const btns = document.getElementById('hero-page-buttons');
-            if (btns) btns.innerHTML = others.map(p => `<button type="button" data-act="go-page" data-id="${esc(p.id)}" class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-brand-card hover:bg-zinc-800 border border-sky-500/40 text-brand-accent font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-2"><i data-lucide="layout-grid" class="w-5 h-5"></i><span>${esc(p.name)}</span></button>`).join('');
+            const btns = document.getElementById('catalog-page-buttons');
+            if (btns) {
+                btns.innerHTML = others.map(p => `<button type="button" data-act="go-page" data-id="${esc(p.id)}" class="px-5 py-3 rounded-2xl bg-brand-card hover:bg-zinc-800 border border-sky-500/40 text-brand-accent font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-2"><i data-lucide="layout-grid" class="w-5 h-5"></i><span>${esc(p.name)}</span></button>`).join('');
+                btns.classList.toggle('hidden', others.length === 0);
+                btns.classList.toggle('flex', others.length > 0);
+            }
             const links = document.getElementById('header-page-links');
             if (links) links.innerHTML = others.map(p => `<button type="button" data-act="go-page" data-id="${esc(p.id)}" class="hover:text-white transition-colors">${esc(p.name)}</button>`).join('');
             const navCat = document.getElementById('nav-catalog-link');
@@ -2169,14 +2239,14 @@
         }, (err) => { console.error("pages read error:", err); pagesLoaded = true; renderPageUI(); });
 
         function syncPageSelects() {
-            const pages = effectivePages();
+            const pages = isCurrentUserAdmin ? myPagesList() : effectivePages();
             const opts = pages.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
             ['prod-page', 'col-page'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
                 const prev = el.value;
                 el.innerHTML = opts;
-                el.value = pages.some(p => p.id === prev) ? prev : DEFAULT_PAGE_ID;
+                el.value = pages.some(p => p.id === prev) ? prev : (pages[0] ? pages[0].id : DEFAULT_PAGE_ID);
             });
             const f = document.getElementById('admin-filter-page-select');
             if (f) {
@@ -2203,14 +2273,470 @@
             return set;
         }
 
+
+        // ---------------------------------------------------------------
+        // الأدمنز والموافقات (change_requests)
+        // ---------------------------------------------------------------
+        const REQ_TYPE_LABELS = {
+            product_create: 'إضافة منتج', product_update: 'تعديل منتج', product_delete: 'حذف منتج',
+            collection_create: 'إنشاء مجموعة', collection_update: 'تعديل مجموعة', collection_delete: 'حذف مجموعة',
+            page_update: 'تعديل صفحة'
+        };
+
+        function startRequestsListener() {
+            if (requestsUnsub || !currentUser) return;
+            const email = currentUser.email.toLowerCase();
+            const q = isMainAdmin()
+                ? query(collection(db, "change_requests"), orderBy("createdAt", "desc"), limit(100))
+                : query(collection(db, "change_requests"), where("createdBy", "==", email));
+            requestsUnsub = onSnapshot(q, (snap) => {
+                changeRequestsList = [];
+                snap.forEach(d => changeRequestsList.push({ id: d.id, ...d.data() }));
+                changeRequestsList.sort((a, b) => reqMillis(b) - reqMillis(a));
+                renderAdminRequests();
+            }, (err) => console.warn("change_requests listener:", err.code || err.message));
+        }
+
+        function reqMillis(r) { return r.createdAt && r.createdAt.toMillis ? r.createdAt.toMillis() : Date.now(); }
+
+        async function submitChangeRequest({ type, pageId, targetId = '', targetName = '', summary = '', payload = {} }) {
+            if (!isCurrentUserAdmin || !currentUser) return false;
+            if (!canManagePage(pageId)) { showToast("⚠️ مش مسؤول عن الصفحة دي"); return false; }
+            try {
+                if (resubmitRequestId) {
+                    await updateDoc(doc(db, "change_requests", resubmitRequestId), {
+                        status: 'pending', payload, summary: String(summary).slice(0, 300),
+                        targetName: String(targetName).slice(0, 120), reason: ''
+                    });
+                    resubmitRequestId = '';
+                    showToast("تم إعادة إرسال الطلب للموافقة ✅");
+                } else {
+                    await addDoc(collection(db, "change_requests"), {
+                        type, pageId, targetId, targetName: String(targetName).slice(0, 120),
+                        summary: String(summary).slice(0, 300), payload, status: 'pending',
+                        createdBy: currentUser.email.toLowerCase(), createdAt: serverTimestamp()
+                    });
+                    showToast("تم إرسال الطلب للـ main admin للموافقة ✅");
+                }
+                return true;
+            } catch (err) {
+                console.error(err);
+                showToast("⚠️ تعذر إرسال الطلب: تأكد من نشر قواعد Firestore الجديدة وحجم الصور");
+                return false;
+            }
+        }
+
+        // ---- تنظيف البيانات قبل ما الـ main admin ينفّذها ----
+        const cleanStr = (v, n) => String(v == null ? '' : v).slice(0, n);
+        const cleanStrArr = (v, maxItems, n) => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').slice(0, maxItems).map(x => x.slice(0, n));
+
+        function sanitizeProductPayload(pl, pageId, forCreate) {
+            pl = pl || {};
+            const images = (Array.isArray(pl.images) ? pl.images : []).filter(x => typeof x === 'string').slice(0, 12);
+            const colorImages = {};
+            if (pl.colorImages && typeof pl.colorImages === 'object') {
+                Object.keys(pl.colorImages).slice(0, 12).forEach(k => {
+                    if (Array.isArray(pl.colorImages[k])) colorImages[k.slice(0, 40)] = pl.colorImages[k].filter(x => typeof x === 'string').slice(0, 4);
+                });
+            }
+            const col = collectionsList.find(c => c.id === pl.collectionId);
+            const out = {
+                pageId,
+                collectionId: (col && pageOf(col) === pageId) ? col.id : '',
+                name: cleanStr(pl.name, 120),
+                category: cleanStr(pl.category, 60),
+                image: images[0] || '',
+                images,
+                colors: cleanStrArr(pl.colors, 12, 40),
+                colorImages,
+                price: Math.max(0, num(pl.price)),
+                oldPrice: Math.max(0, num(pl.oldPrice)),
+                batchTotal: Math.max(1, Math.min(100000, num(pl.batchTotal, 12))),
+                description: cleanStr(pl.description, 3000),
+                sizes: cleanStrArr(pl.sizes, 12, 20)
+            };
+            if (forCreate) out.reservedCount = 0;
+            return out;
+        }
+
+        function sanitizePagePayload(pl) {
+            pl = pl || {};
+            const v1 = cleanStr(pl.videoRight, 400), v2 = cleanStr(pl.videoLeft, 400);
+            return {
+                name: cleanStr(pl.name, 40) || 'صفحة',
+                badgeText: cleanStr(pl.badgeText, 80),
+                badgeHidden: pl.badgeHidden === true,
+                videoRight: parseVideoUrl(v1) ? v1 : '',
+                videoLeft: parseVideoUrl(v2) ? v2 : ''
+            };
+        }
+
+        function requestOwnerOk(req) {
+            const owner = adminsList.find(a => a.id === req.createdBy);
+            if (!owner) return false;
+            if (owner.role !== 'admin') return true;
+            return Array.isArray(owner.pages) && owner.pages.includes(req.pageId);
+        }
+
+        async function approveChangeRequest(id) {
+            if (!isMainAdmin()) return;
+            const req = changeRequestsList.find(r => r.id === id);
+            if (!req || req.status !== 'pending') return;
+            if (!requestOwnerOk(req)) { showToast("⚠️ صاحب الطلب مش مسؤول عن الصفحة دي دلوقتي. ارفض الطلب."); return; }
+            const pageId = req.pageId;
+            if (!getEffectivePage(pageId)) { showToast("⚠️ الصفحة المطلوبة اتحذفت"); return; }
+            const b = writeBatch(db);
+            const pl = req.payload || {};
+            let after = null;
+            try {
+                switch (req.type) {
+                    case 'product_create':
+                        b.set(doc(collection(db, "products")), sanitizeProductPayload(pl, pageId, true));
+                        break;
+                    case 'product_update': {
+                        const t = productsList.find(p => p.id === req.targetId);
+                        if (!t || pageOf(t) !== pageId) throw new Error('المنتج مش موجود في الصفحة دي');
+                        b.update(doc(db, "products", t.id), sanitizeProductPayload(pl, pageId, false));
+                        break;
+                    }
+                    case 'product_delete': {
+                        const t = productsList.find(p => p.id === req.targetId);
+                        if (!t || pageOf(t) !== pageId) throw new Error('المنتج مش موجود في الصفحة دي');
+                        b.delete(doc(db, "products", t.id));
+                        break;
+                    }
+                    case 'collection_create':
+                        b.set(doc(collection(db, "collections")), { name: cleanStr(pl.name, 80) || 'مجموعة', description: cleanStr(pl.description, 300), pageId, createdAt: serverTimestamp() });
+                        break;
+                    case 'collection_update': {
+                        const t = collectionsList.find(c => c.id === req.targetId);
+                        if (!t || pageOf(t) !== pageId) throw new Error('المجموعة مش موجودة في الصفحة دي');
+                        b.update(doc(db, "collections", t.id), { name: cleanStr(pl.name, 80) || t.name, description: cleanStr(pl.description, 300) });
+                        break;
+                    }
+                    case 'collection_delete': {
+                        const t = collectionsList.find(c => c.id === req.targetId);
+                        if (!t || pageOf(t) !== pageId) throw new Error('المجموعة مش موجودة في الصفحة دي');
+                        b.delete(doc(db, "collections", t.id));
+                        break;
+                    }
+                    case 'page_update': {
+                        if (req.targetId !== pageId) throw new Error('طلب غير صالح');
+                        const clean = sanitizePagePayload(pl);
+                        const old = getEffectivePage(pageId) || {};
+                        b.set(doc(db, "pages", pageId), clean, { merge: true });
+                        after = () => {
+                            if (old.videoRight && old.videoRight !== clean.videoRight) deleteUploadedVideoChunks(old.videoRight);
+                            if (old.videoLeft && old.videoLeft !== clean.videoLeft) deleteUploadedVideoChunks(old.videoLeft);
+                        };
+                        break;
+                    }
+                    default: throw new Error('نوع طلب غير معروف');
+                }
+                b.update(doc(db, "change_requests", id), { status: 'approved', reviewedBy: currentUser.email.toLowerCase(), reviewedAt: serverTimestamp(), reason: '' });
+                await b.commit();
+                if (after) after();
+                showToast("تمت الموافقة وتم التنفيذ ✅");
+            } catch (err) {
+                console.error(err);
+                showToast("⚠️ تعذر التنفيذ: " + (err && err.message ? err.message : 'خطأ'));
+            }
+        }
+
+        async function rejectChangeRequest(id) {
+            if (!isMainAdmin()) return;
+            const req = changeRequestsList.find(r => r.id === id);
+            if (!req || req.status !== 'pending') return;
+            const reason = (prompt("سبب الرفض (هيوصل للأدمن عشان يعدّل ويقدّم تاني):") || '').trim();
+            if (!reason) { showToast("لازم تكتب سبب الرفض"); return; }
+            try {
+                await updateDoc(doc(db, "change_requests", id), { status: 'rejected', reason: reason.slice(0, 300), reviewedBy: currentUser.email.toLowerCase(), reviewedAt: serverTimestamp() });
+                showToast("تم رفض الطلب");
+            } catch (err) { showToast("⚠️ تعذر رفض الطلب"); }
+        }
+
+        async function deleteChangeRequest(id) {
+            const req = changeRequestsList.find(r => r.id === id);
+            if (!req) return;
+            if (!isMainAdmin() && req.status === 'approved') return;
+            try { await deleteDoc(doc(db, "change_requests", id)); showToast("تم حذف الطلب"); }
+            catch (err) { showToast("⚠️ تعذر الحذف"); }
+        }
+
+        function startResubmit(id) {
+            const r = changeRequestsList.find(x => x.id === id);
+            if (!r || r.status !== 'rejected') return;
+            const pl = r.payload || {};
+            if (r.type === 'product_create' || r.type === 'product_update') {
+                switchAdminTab('products');
+                editProductInForm({ ...pl }, r.type === 'product_update' ? r.targetId : '');
+                document.getElementById('product-form-title').innerHTML = `<i data-lucide="edit-3" class="w-5 h-5 text-amber-400"></i><span>تعديل وإعادة تقديم: ${esc(pl.name || '')}</span>`;
+            } else if (r.type === 'collection_create' || r.type === 'collection_update') {
+                switchAdminTab('collections');
+                document.getElementById('edit-collection-id').value = r.type === 'collection_update' ? r.targetId : '';
+                document.getElementById('col-page').value = r.pageId;
+                document.getElementById('col-name').value = pl.name || '';
+                document.getElementById('col-desc').value = pl.description || '';
+                document.getElementById('admin-collection-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else if (r.type === 'page_update') {
+                switchAdminTab('pages');
+                editPageInForm(r.targetId);
+                document.getElementById('pg-name').value = pl.name || '';
+                document.getElementById('pg-badge-text').value = pl.badgeText || '';
+                document.getElementById('pg-badge-hidden').checked = !!pl.badgeHidden;
+                document.getElementById('pg-video-right').value = pl.videoRight || '';
+                document.getElementById('pg-video-left').value = pl.videoLeft || '';
+                refreshHeroVideoStatus('right'); refreshHeroVideoStatus('left');
+            } else {
+                showToast("الطلب ده مينفعش يتعدّل. احذفه وقدّم من جديد.");
+                return;
+            }
+            resubmitRequestId = id;
+            lucide.createIcons();
+            showToast("عدّل البيانات واضغط حفظ لإعادة الإرسال");
+        }
+
+        function pageNameOf(id) { const p = getEffectivePage(id); return p ? p.name : id; }
+
+        function requestDiffHtml(r) {
+            const pl = r.payload || {};
+            const rows = [];
+            const add = (label, oldV, newV) => rows.push(`<div class="text-[11px]"><span class="text-zinc-400">${esc(label)}:</span> ${oldV !== undefined ? `<span class="text-red-300 line-through">${esc(oldV)}</span> ← ` : ''}<span class="text-emerald-300 font-bold">${esc(newV)}</span></div>`);
+            const sameArr = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
+            if (r.type === 'product_create' || r.type === 'product_update') {
+                const cur = r.type === 'product_update' ? productsList.find(p => p.id === r.targetId) : null;
+                const imgs = (Array.isArray(pl.images) ? pl.images : []).filter(x => typeof x === 'string');
+                const thumb = imgs[0] && isValidProductImage(normalizeImageUrl(imgs[0])) ? `<img src="${esc(normalizeImageUrl(imgs[0]))}" class="w-16 h-16 rounded-lg object-cover border border-zinc-700 shrink-0" alt="">` : '';
+                if (r.type === 'product_create') {
+                    add('الاسم', undefined, pl.name); add('السعر', undefined, `${pl.price} ج.م`);
+                    if (pl.oldPrice) add('السعر قبل الخصم', undefined, pl.oldPrice);
+                    add('حجم الدفعة', undefined, pl.batchTotal); add('المقاسات', undefined, (pl.sizes || []).join(', '));
+                    if ((pl.colors || []).length) add('الألوان', undefined, pl.colors.join(', '));
+                    add('عدد الصور', undefined, imgs.length);
+                } else if (cur) {
+                    if (cur.name !== pl.name) add('الاسم', cur.name, pl.name);
+                    if (num(cur.price) !== num(pl.price)) add('السعر', `${cur.price} ج.م`, `${pl.price} ج.م`);
+                    if (num(cur.oldPrice) !== num(pl.oldPrice)) add('السعر قبل الخصم', cur.oldPrice || '—', pl.oldPrice || '—');
+                    if (num(cur.batchTotal, 12) !== num(pl.batchTotal, 12)) add('حجم الدفعة', cur.batchTotal, pl.batchTotal);
+                    if ((cur.category || '') !== (pl.category || '')) add('التصنيف', cur.category || '—', pl.category || '—');
+                    if ((cur.description || '') !== (pl.description || '')) add('الوصف', '(القديم)', '(تم تغييره)');
+                    if (!sameArr(cur.sizes, pl.sizes)) add('المقاسات', (cur.sizes || []).join(', '), (pl.sizes || []).join(', '));
+                    if (!sameArr(getProductColorsList(cur), pl.colors)) add('الألوان', getProductColorsList(cur).join(', '), (pl.colors || []).join(', '));
+                    if (!sameArr(getProductImagesList(cur).filter(u => u !== PLACEHOLDER_IMG), imgs)) add('الصور', `${getProductImagesList(cur).filter(u => u !== PLACEHOLDER_IMG).length} صورة`, `${imgs.length} صورة (اتغيّرت)`);
+                    if (JSON.stringify(cur.colorImages || {}) !== JSON.stringify(pl.colorImages || {})) add('صور الألوان', '(القديمة)', '(اتغيّرت)');
+                    if (!rows.length) rows.push(`<div class="text-[11px] text-zinc-400">مفيش فروق واضحة</div>`);
+                } else rows.push(`<div class="text-[11px] text-red-300">المنتج الأصلي مش موجود</div>`);
+                return `<div class="flex gap-3 items-start">${thumb}<div class="space-y-0.5 min-w-0">${rows.join('')}</div></div>`;
+            }
+            if (r.type === 'collection_create' || r.type === 'collection_update') {
+                const cur = r.type === 'collection_update' ? collectionsList.find(c => c.id === r.targetId) : null;
+                add('الاسم', cur ? cur.name : undefined, pl.name); if (pl.description) add('الوصف', undefined, pl.description);
+                return rows.join('');
+            }
+            if (r.type === 'page_update') {
+                const cur = getEffectivePage(r.targetId) || {};
+                if ((cur.name || '') !== (pl.name || '')) add('الاسم', cur.name || '—', pl.name);
+                if ((cur.badgeText || '') !== (pl.badgeText || '')) add('نص الشارة', cur.badgeText || '—', pl.badgeText || '—');
+                if (!!cur.badgeHidden !== !!pl.badgeHidden) add('إخفاء الشارة', cur.badgeHidden ? 'نعم' : 'لا', pl.badgeHidden ? 'نعم' : 'لا');
+                const vlab = (v) => !v ? '—' : (String(v).startsWith('upload:') ? 'فيديو مرفوع' : v);
+                if ((cur.videoRight || '') !== (pl.videoRight || '')) add('فيديو اليمين', vlab(cur.videoRight), vlab(pl.videoRight));
+                if ((cur.videoLeft || '') !== (pl.videoLeft || '')) add('فيديو الشمال', vlab(cur.videoLeft), vlab(pl.videoLeft));
+                if (!rows.length) rows.push(`<div class="text-[11px] text-zinc-400">مفيش فروق واضحة</div>`);
+                return rows.join('');
+            }
+            return `<div class="text-[11px] text-zinc-300">${esc(r.summary || '')}</div>`;
+        }
+
+        function renderAdminRequests() {
+            const box = document.getElementById('admin-requests-list');
+            const intro = document.getElementById('requests-intro');
+            const badge = document.getElementById('requests-badge');
+            if (!box) return;
+            const main = isMainAdmin();
+            const pending = changeRequestsList.filter(r => r.status === 'pending');
+            const rejected = changeRequestsList.filter(r => r.status === 'rejected');
+            if (badge) {
+                const n = main ? pending.length : rejected.length;
+                badge.textContent = n; badge.classList.toggle('hidden', n === 0);
+            }
+            if (intro) intro.textContent = main
+                ? 'أي إضافة أو تعديل أو حذف من الأدمنز بيظهر هنا. الموافقة بتنفّذ التغيير على الموقع فورًا، والرفض بيوصل للأدمن بسبب عشان يعدّل ويقدّم تاني.'
+                : 'هنا بتتابع طلباتك. أي إضافة أو تعديل أو حذف بيتبعت للـ main admin للموافقة قبل ما يظهر على الموقع. لو اترفض، هتشوف السبب وتقدر تعدّل وتبعته تاني.';
+            if (!changeRequestsList.length) {
+                box.innerHTML = `<p class="text-xs text-zinc-500 bg-black p-4 rounded-xl border border-brand-border">مفيش طلبات.</p>`;
+                return;
+            }
+            const STAT = {
+                pending: ['بانتظار الموافقة', 'bg-amber-500/20 text-amber-300 border-amber-500/30'],
+                approved: ['تمت الموافقة ✅', 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'],
+                rejected: ['مرفوض', 'bg-red-500/20 text-red-300 border-red-500/30']
+            };
+            box.innerHTML = changeRequestsList.map(r => {
+                const st = STAT[r.status] || STAT.pending;
+                const id = esc(r.id);
+                const owner = adminsList.find(a => a.id === r.createdBy);
+                const who = main ? ` • من: ${esc((owner && owner.name) || r.createdBy || '')}` : '';
+                const when = r.createdAt && r.createdAt.toDate ? r.createdAt.toDate().toLocaleString('ar-EG') : '';
+                let actions = '';
+                if (main && r.status === 'pending') {
+                    actions = `<button data-act="req-approve" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black">موافقة وتنفيذ</button>
+                               <button data-act="req-reject" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-red-900 hover:bg-red-800 text-red-200 text-xs font-black">رفض</button>`;
+                } else if (!main && r.status === 'rejected') {
+                    actions = `<button data-act="req-resubmit" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black">تعديل وإعادة التقديم</button>
+                               <button data-act="req-delete" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-bold">حذف الطلب</button>`;
+                } else if (!main && r.status === 'pending') {
+                    actions = `<button data-act="req-delete" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-bold">سحب الطلب</button>`;
+                } else if (main) {
+                    actions = `<button data-act="req-delete" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 text-xs font-bold">حذف من السجل</button>`;
+                }
+                return `<div class="bg-brand-card border border-brand-border rounded-2xl p-4 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="font-black text-sm text-white">${esc(REQ_TYPE_LABELS[r.type] || r.type)} <span class="text-zinc-400 font-bold text-xs">— ${esc(pageNameOf(r.pageId))}${who}</span></div>
+                        <span class="text-[11px] font-black px-2.5 py-1 rounded-full border ${st[1]}">${st[0]}</span>
+                    </div>
+                    <div class="text-xs text-zinc-300">${esc(r.summary || '')}</div>
+                    <div class="bg-black/50 border border-zinc-800 rounded-xl p-3">${requestDiffHtml(r)}</div>
+                    ${r.status === 'rejected' && r.reason ? `<div class="text-xs text-red-300 bg-red-950/40 border border-red-900/50 rounded-xl p-2.5">سبب الرفض: ${esc(r.reason)}</div>` : ''}
+                    <div class="flex flex-wrap items-center gap-2 pt-0.5">${actions}<span class="text-[10px] text-zinc-500 ms-auto">${esc(when)}</span></div>
+                </div>`;
+            }).join('');
+        }
+
+        // ---- تبويب الأدمنز (main فقط) ----
+        function renderAdminsTab() {
+            const box = document.getElementById('admin-admins-list');
+            const pagesBox = document.getElementById('adm-pages-box');
+            if (!box || !pagesBox) return;
+            const pages = effectivePages();
+            if (!pagesBox.dataset.sig || pagesBox.dataset.sig !== JSON.stringify(pages.map(p => [p.id, p.name]))) {
+                const checked = new Set([...pagesBox.querySelectorAll('input:checked')].map(i => i.value));
+                pagesBox.innerHTML = pages.map(p => `<label class="flex items-center gap-1.5 bg-black border border-brand-border rounded-xl px-3 py-1.5 text-xs font-bold text-zinc-200 cursor-pointer"><input type="checkbox" value="${esc(p.id)}" class="accent-amber-500" ${checked.has(p.id) ? 'checked' : ''}>${esc(p.name)}</label>`).join('');
+                pagesBox.dataset.sig = JSON.stringify(pages.map(p => [p.id, p.name]));
+            }
+            if (!isMainAdmin()) { box.innerHTML = ''; return; }
+            const me = currentUser ? currentUser.email.toLowerCase() : '';
+            box.innerHTML = adminsList.map(a => {
+                const isMainRole = a.role !== 'admin';
+                const id = esc(a.id);
+                const chips = isMainRole ? '<span class="text-[10px] bg-amber-500 text-black px-2 py-0.5 rounded-full font-black">main admin</span>'
+                    : (Array.isArray(a.pages) && a.pages.length ? a.pages.map(pid => `<span class="text-[10px] bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-full font-bold">${esc(pageNameOf(pid))}</span>`).join('') : '<span class="text-[10px] text-red-300">من غير صفحات</span>');
+                return `<div class="bg-brand-card border border-brand-border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="min-w-0 space-y-1.5">
+                        <div class="font-black text-sm text-white" dir="ltr" style="text-align:right">${id}${a.name ? ` <span class="text-zinc-400 font-bold text-xs">(${esc(a.name)})</span>` : ''}${a.id === me ? ' <span class="text-[10px] text-emerald-400">أنت</span>' : ''}</div>
+                        <div class="flex flex-wrap gap-1.5">${chips}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        ${(!isMainRole && a.id !== me) ? `<button data-act="admin-edit" data-id="${id}" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-400" title="تعديل"><i data-lucide="edit-2" class="w-4 h-4"></i></button>` : ''}
+                        ${a.id !== me ? `<button data-act="admin-remove" data-id="${id}" class="p-2 rounded-xl bg-red-950/60 hover:bg-red-900 text-red-400" title="إزالة"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                    </div>
+                </div>`;
+            }).join('') || `<p class="text-xs text-zinc-500">مفيش أدمنز.</p>`;
+            lucide.createIcons();
+        }
+
+        window.resetAdminForm = function () {
+            document.getElementById('admin-admins-form').reset();
+            document.getElementById('adm-edit-email').value = '';
+            document.getElementById('adm-email').readOnly = false;
+            document.querySelectorAll('#adm-pages-box input').forEach(i => i.checked = false);
+            document.getElementById('adm-save-text').textContent = 'إضافة الأدمن';
+            document.getElementById('adm-cancel-btn').classList.add('hidden');
+        };
+
+        function editAdminInForm(id) {
+            const a = adminsList.find(x => x.id === id);
+            if (!a || a.role !== 'admin') return;
+            document.getElementById('adm-edit-email').value = a.id;
+            document.getElementById('adm-email').value = a.id;
+            document.getElementById('adm-email').readOnly = true;
+            document.getElementById('adm-name').value = a.name || '';
+            const set = new Set(a.pages || []);
+            document.querySelectorAll('#adm-pages-box input').forEach(i => i.checked = set.has(i.value));
+            document.getElementById('adm-save-text').textContent = 'حفظ التعديلات';
+            document.getElementById('adm-cancel-btn').classList.remove('hidden');
+            document.getElementById('admin-admins-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        window.saveAdminToFirebase = async function (e) {
+            e.preventDefault();
+            if (!isMainAdmin()) return;
+            const email = document.getElementById('adm-email').value.trim().toLowerCase();
+            const editing = document.getElementById('adm-edit-email').value;
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast("⚠️ إيميل غير صحيح"); return; }
+            if (currentUser && email === currentUser.email.toLowerCase()) { showToast("⚠️ مينفعش تعدّل حسابك أنت"); return; }
+            const existing = adminsList.find(a => a.id === email);
+            if (existing && existing.role !== 'admin') { showToast("⚠️ الحساب ده main admin، مينفعش يتعدّل من هنا"); return; }
+            if (existing && !editing) { showToast("⚠️ الإيميل ده مضاف بالفعل. اضغط تعديل من القايمة."); return; }
+            const pages = [...document.querySelectorAll('#adm-pages-box input:checked')].map(i => i.value);
+            if (!pages.length) { showToast("⚠️ اختار صفحة واحدة على الأقل"); return; }
+            const data = { role: 'admin', pages, name: document.getElementById('adm-name').value.trim().slice(0, 60), addedBy: currentUser.email.toLowerCase() };
+            if (!existing) data.createdAt = serverTimestamp();
+            try {
+                await setDoc(doc(db, "admins", email), data, { merge: true });
+                showToast(existing ? "تم تحديث الأدمن ✅" : "تمت إضافة الأدمن ✅ — لازم يدخل بنفس الإيميل");
+                resetAdminForm();
+            } catch (err) {
+                console.error(err);
+                showToast("⚠️ تعذر الحفظ: تأكد من نشر قواعد Firestore الجديدة");
+            }
+        };
+
+        async function removeAdminFromFirebase(id) {
+            if (!isMainAdmin()) return;
+            if (currentUser && id === currentUser.email.toLowerCase()) return;
+            if (!confirm(`إزالة صلاحية الأدمن ${id}؟`)) return;
+            try { await deleteDoc(doc(db, "admins", id)); showToast("تمت إزالة الأدمن"); }
+            catch (err) { showToast("⚠️ تعذر الإزالة"); }
+        }
+
         // ---- لوحة الإدارة: الصفحات ----
         window.setAdminPageFilter = function (v) { activeAdminPageFilter = v || ''; renderAdminProductsList(); };
         window.setAdminOrdersPage = function (v) { activeAdminOrdersPage = v || 'ALL'; renderAdminOrders(); };
 
+        function applyAdminRoleUI() {
+            const main = isMainAdmin();
+            const allowed = main ? ALL_ADMIN_TABS : NON_MAIN_TABS;
+            ALL_ADMIN_TABS.forEach(t => {
+                const b = document.getElementById(`admin-tab-${t}`);
+                if (b) b.classList.toggle('hidden', !allowed.includes(t));
+            });
+            ['seed-jackets-btn', 'export-orders-btn'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', !main);
+            });
+            const card = document.getElementById('page-form-card');
+            if (card) card.classList.toggle('hidden', !main);
+            const lab = document.getElementById('admin-tab-requests-label');
+            if (lab) lab.textContent = main ? 'الموافقات' : 'طلباتي للموافقة';
+            const em = document.getElementById('admin-logged-email');
+            if (em) {
+                const names = currentAdminPages.map(id => { const p = getEffectivePage(id); return p ? p.name : id; }).join('، ');
+                em.textContent = main ? `مسجل كـ main admin: ${currentUser.email}` : `أدمن: ${currentUser.email} — الصفحات: ${names || 'لم يتم تحديد صفحة'}`;
+            }
+            syncPageSelects();
+            syncCollectionDropdowns();
+            renderAdminPages();
+            renderAdminCollections();
+            renderAdminProductsList();
+            renderAdminOrders();
+            renderAdminRequests();
+            renderAdminsTab();
+            const visibleTab = ALL_ADMIN_TABS.find(t => { const pn = document.getElementById(`admin-panel-${t}`); return pn && !pn.classList.contains('hidden'); });
+            if (!visibleTab || !allowed.includes(visibleTab)) switchAdminTab('orders');
+        }
+
+        function defaultAdminPage() {
+            const mine = myPagesList();
+            if (activeAdminPageFilter && mine.some(p => p.id === activeAdminPageFilter)) return activeAdminPageFilter;
+            return mine[0] ? mine[0].id : DEFAULT_PAGE_ID;
+        }
+
+        function myPagesList() { return effectivePages().filter(p => canManagePage(p.id)); }
+
         function renderAdminPages() {
             const box = document.getElementById('admin-pages-list');
             if (!box) return;
-            box.innerHTML = effectivePages().map(p => {
+            box.innerHTML = myPagesList().map(p => {
                 const nProd = productsList.filter(x => pageOf(x) === p.id).length;
                 const nCol = collectionsList.filter(x => pageOf(x) === p.id).length;
                 const isMain = p.id === DEFAULT_PAGE_ID;
@@ -2222,7 +2748,7 @@
                     </div>
                     <div class="flex items-center gap-1.5">
                         <button data-act="edit-page" data-id="${id}" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-400" title="تعديل"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
-                        ${isMain ? '' : `<button data-act="delete-page" data-id="${id}" class="p-2 rounded-xl bg-red-950/60 hover:bg-red-900 text-red-400" title="حذف"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`}
+                        ${(isMain || !isMainAdmin()) ? '' : `<button data-act="delete-page" data-id="${id}" class="p-2 rounded-xl bg-red-950/60 hover:bg-red-900 text-red-400" title="حذف"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`}
                     </div>
                 </div>`;
             }).join('');
@@ -2232,6 +2758,8 @@
         window.resetPageForm = function () {
             document.getElementById('admin-page-form').reset();
             document.getElementById('edit-page-id').value = '';
+            resubmitRequestId = '';
+            if (!isMainAdmin()) document.getElementById('page-form-card').classList.add('hidden');
             document.getElementById('page-form-title').innerHTML = `<i data-lucide="layout-grid" class="w-5 h-5 text-brand-accent"></i><span>إضافة صفحة جديدة (مثل: عطور، أحذية...)</span>`;
             document.getElementById('save-page-btn-text').textContent = 'إضافة الصفحة';
             document.getElementById('cancel-page-edit-btn').classList.add('hidden');
@@ -2243,6 +2771,7 @@
             const p = getEffectivePage(id);
             if (!p) return;
             document.getElementById('edit-page-id').value = p.id;
+            document.getElementById('page-form-card').classList.remove('hidden');
             document.getElementById('pg-name').value = p.name || '';
             document.getElementById('pg-badge-text').value = p.badgeText || '';
             document.getElementById('pg-badge-hidden').checked = !!p.badgeHidden;
@@ -2278,6 +2807,16 @@
                 videoRight: vals.videoRight,
                 videoLeft: vals.videoLeft
             };
+            if (!isMainAdmin()) {
+                if (!editId || !canManagePage(editId)) { showToast("⚠️ إضافة صفحة جديدة من الـ main admin فقط"); return; }
+                const ok = await submitChangeRequest({
+                    type: 'page_update', pageId: editId, targetId: editId, targetName: name,
+                    summary: `تعديل صفحة "${name}" (الاسم / الشارة / الفيديوهات)`, payload: data
+                });
+                if (ok) resetPageForm();
+                return;
+            }
+
             try {
                 if (editId) {
                     const old = getEffectivePage(editId) || {};
@@ -2298,7 +2837,7 @@
         };
 
         async function deletePageFromFirebase(id) {
-            if (!isCurrentUserAdmin || id === DEFAULT_PAGE_ID) return;
+            if (!isMainAdmin() || id === DEFAULT_PAGE_ID) return;
             const p = getEffectivePage(id);
             if (!p) return;
             const nProd = productsList.filter(x => pageOf(x) === id).length;
@@ -2703,6 +3242,17 @@
             const description = document.getElementById('col-desc').value.trim();
             if (!name) return;
 
+            if (!isMainAdmin()) {
+                const pageId = document.getElementById('col-page').value || DEFAULT_PAGE_ID;
+                if (!canManagePage(pageId)) { showToast("⚠️ مش مسؤول عن الصفحة دي"); return; }
+                const ok = await submitChangeRequest({
+                    type: editId ? 'collection_update' : 'collection_create', pageId, targetId: editId || '', targetName: name,
+                    summary: `${editId ? 'تعديل' : 'إنشاء'} مجموعة "${name}"`, payload: { name, description, pageId }
+                });
+                if (ok) resetCollectionForm();
+                return;
+            }
+
             try {
                 if (editId) {
                     await updateDoc(doc(db, "collections", editId), { name, description, pageId: document.getElementById('col-page').value || DEFAULT_PAGE_ID });
@@ -2733,8 +3283,9 @@
 
         window.resetCollectionForm = function () {
             document.getElementById('admin-collection-form').reset();
-            document.getElementById('col-page').value = activeAdminPageFilter || DEFAULT_PAGE_ID;
+            document.getElementById('col-page').value = defaultAdminPage();
             document.getElementById('edit-collection-id').value = '';
+            resubmitRequestId = '';
             document.getElementById('collection-form-title').innerHTML = `<i data-lucide="folder-plus" class="w-5 h-5 text-brand-accent"></i><span>إنشاء مجموعة جديدة (مثل: جواكيت بامب، جواكيت جلد، هوديز...)</span>`;
             document.getElementById('save-col-btn-text').textContent = 'إنشاء';
             document.getElementById('cancel-col-edit-btn').classList.add('hidden');
@@ -2743,6 +3294,12 @@
 
         async function deleteCollectionFromFirebase(id) {
             if (!isCurrentUserAdmin) return;
+            if (!isMainAdmin()) {
+                const col = collectionsList.find(c => c.id === id);
+                if (!col || !canManagePage(pageOf(col))) return;
+                await submitChangeRequest({ type: 'collection_delete', pageId: pageOf(col), targetId: id, targetName: col.name, summary: `طلب حذف المجموعة "${col.name}"`, payload: {} });
+                return;
+            }
             try {
                 await deleteDoc(doc(db, "collections", id));
                 if (activeAdminCollectionFilter === id) clearAdminCollectionFilter();
@@ -2795,11 +3352,12 @@
         function renderAdminCollections() {
             const grid = document.getElementById('admin-collections-grid');
             if (!grid) return;
-            if (collectionsList.length === 0) {
+            const myCollections = collectionsList.filter(c => canManagePage(pageOf(c)));
+            if (myCollections.length === 0) {
                 grid.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 text-center py-8 bg-black border border-brand-border rounded-2xl text-xs text-zinc-500">لم تقم بإنشاء أي مجموعات بعد. اكتب اسم المجموعة بالأعلى واضغط "إنشاء".</div>`;
                 return;
             }
-            grid.innerHTML = collectionsList.map(c => {
+            grid.innerHTML = myCollections.map(c => {
                 const colProducts = productsList.filter(p => p.collectionId === c.id);
                 const thumb = colProducts[0] ? getProductImagesList(colProducts[0])[0] : '';
                 const id = esc(c.id);
@@ -2868,8 +3426,22 @@
 
             // حد فايربيس لحجم المستند حوالي 1 ميجا
             const approxBytes = new Blob([JSON.stringify(productData)]).size;
-            if (approxBytes > 950000) {
+            if (approxBytes > (isMainAdmin() ? 950000 : 880000)) {
                 showToast(`⚠️ حجم صور المنتج كبير (${(approxBytes / 1048576).toFixed(2)} ميجا). قلّل عدد الصور أو استخدم روابط صور بدل الرفع.`);
+                return;
+            }
+
+            if (!isMainAdmin()) {
+                if (!canManagePage(productData.pageId)) { showToast("⚠️ مش مسؤول عن الصفحة دي"); return; }
+                const payload = { ...productData };
+                if (editId) delete payload.reservedCount;
+                const ok = await submitChangeRequest({
+                    type: editId ? 'product_update' : 'product_create',
+                    pageId: productData.pageId, targetId: editId || '', targetName: productData.name,
+                    summary: `${editId ? 'تعديل' : 'إضافة'} منتج "${productData.name}" — السعر ${productData.price} ج.م`,
+                    payload
+                });
+                if (ok) resetProductForm();
                 return;
             }
 
@@ -2902,11 +3474,12 @@
             }
         }
 
-        function editProductInForm(id) {
-            const prod = productsList.find(p => p.id === id);
+        function editProductInForm(idOrObj, forceEditId) {
+            const prod = (idOrObj && typeof idOrObj === 'object') ? idOrObj : productsList.find(p => p.id === idOrObj);
             if (!prod) return;
+            if (!(idOrObj && typeof idOrObj === 'object') && !canManagePage(pageOf(prod))) return;
 
-            document.getElementById('edit-product-id').value = prod.id;
+            document.getElementById('edit-product-id').value = forceEditId !== undefined ? forceEditId : prod.id;
             document.getElementById('prod-page').value = pageOf(prod);
             syncCollectionDropdowns();
             document.getElementById('prod-collection').value = prod.collectionId || '';
@@ -2935,7 +3508,8 @@
         window.resetProductForm = function () {
             document.getElementById('admin-product-form').reset();
             document.getElementById('edit-product-id').value = '';
-            document.getElementById('prod-page').value = activeAdminPageFilter || (activeAdminCollectionFilter ? pageOf(collectionsList.find(c => c.id === activeAdminCollectionFilter)) : DEFAULT_PAGE_ID);
+            document.getElementById('prod-page').value = activeAdminPageFilter || (activeAdminCollectionFilter ? pageOf(collectionsList.find(c => c.id === activeAdminCollectionFilter)) : defaultAdminPage());
+            resubmitRequestId = '';
             syncCollectionDropdowns();
             document.getElementById('prod-collection').value = activeAdminCollectionFilter || '';
             formProductImages = [];
@@ -2953,6 +3527,12 @@
 
         async function deleteProductFromFirebase(id) {
             if (!isCurrentUserAdmin) return;
+            if (!isMainAdmin()) {
+                const prod = productsList.find(p => p.id === id);
+                if (!prod || !canManagePage(pageOf(prod))) return;
+                await submitChangeRequest({ type: 'product_delete', pageId: pageOf(prod), targetId: id, targetName: prod.name, summary: `طلب حذف المنتج "${prod.name}"`, payload: {} });
+                return;
+            }
             try {
                 await deleteDoc(doc(db, "products", id));
                 showToast("تم حذف المنتج من المتجر");
@@ -3030,6 +3610,7 @@
             if (!container) return;
 
             const filtered = productsList
+                .filter(p => canManagePage(pageOf(p)))
                 .filter(p => !activeAdminCollectionFilter || p.collectionId === activeAdminCollectionFilter)
                 .filter(p => !activeAdminPageFilter || pageOf(p) === activeAdminPageFilter);
 
@@ -3342,6 +3923,16 @@
                     renderAdminCustomerRecords();
                 }, (err) => console.warn("customer_records listener:", err.code || err.message));
             }
+            startRequestsListener();
+            if (!isMainAdmin()) return;
+            if (!adminsUnsub) {
+                adminsUnsub = onSnapshot(collection(db, "admins"), (snapshot) => {
+                    adminsList = [];
+                    snapshot.forEach((d) => adminsList.push({ id: d.id, ...d.data() }));
+                    renderAdminsTab();
+                    renderAdminRequests();
+                }, (err) => console.warn("admins listener:", err.code || err.message));
+            }
             if (!promoUnsub) {
                 promoUnsub = onSnapshot(collection(db, "promo_codes"), (snapshot) => {
                     promoCodesList = [];
@@ -3369,6 +3960,9 @@
             if (recordsUnsub) { recordsUnsub(); recordsUnsub = null; }
             if (returnsUnsub) { returnsUnsub(); returnsUnsub = null; }
             if (promoUnsub) { promoUnsub(); promoUnsub = null; }
+            if (adminsUnsub) { adminsUnsub(); adminsUnsub = null; }
+            if (requestsUnsub) { requestsUnsub(); requestsUnsub = null; }
+            adminsList = []; changeRequestsList = [];
             stopTrafficListeners();
             promoCodesList = [];
             ordersList = [];
@@ -3403,9 +3997,12 @@
             badge.textContent = newCount;
             badge.classList.toggle('hidden', newCount === 0);
 
-            const shownOrders = activeAdminOrdersPage === 'ALL'
+            const mine = isMainAdmin()
                 ? ordersList
-                : ordersList.filter(o => orderPageIds(o).has(activeAdminOrdersPage));
+                : ordersList.filter(o => [...orderPageIds(o)].some(pid => canManagePage(pid)));
+            const shownOrders = activeAdminOrdersPage === 'ALL'
+                ? mine
+                : mine.filter(o => orderPageIds(o).has(activeAdminOrdersPage));
             if (shownOrders.length === 0) {
                 container.innerHTML = `<p class="text-xs text-zinc-500 bg-black p-4 rounded-xl border border-brand-border">لا توجد طلبات ${ordersList.length ? 'في الصفحة دي' : 'حتى الآن'}.</p>`;
                 return;
@@ -3456,8 +4053,8 @@
                         <button data-act="print-waybill" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-white text-xs font-bold">🖨️ طباعة بوليصة</button>
                         ${o.status === 'new' ? `<button data-act="order-status" data-id="${id}" data-status="confirmed" class="px-3 py-1.5 rounded-xl bg-brand-accent hover:bg-sky-300 text-black text-xs font-black">تأكيد الطلب</button>` : ''}
                         ${o.status !== 'delivered' && o.status !== 'cancelled' ? `<button data-act="order-status" data-id="${id}" data-status="delivered" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black">تم التسليم للعميل ✅</button>` : ''}
-                        ${o.status !== 'cancelled' ? `<button data-act="order-status" data-id="${id}" data-status="cancelled" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-xs font-bold">إلغاء / لم يُستلم</button>` : ''}
-                        <button data-act="order-delete" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-red-950/60 hover:bg-red-900 text-red-300 text-xs font-bold">حذف</button>
+                        ${(isMainAdmin() && o.status !== 'cancelled') ? `<button data-act="order-status" data-id="${id}" data-status="cancelled" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-xs font-bold">إلغاء / لم يُستلم</button>` : ''}
+                        ${isMainAdmin() ? `<button data-act="order-delete" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-red-950/60 hover:bg-red-900 text-red-300 text-xs font-bold">حذف</button>` : ''}
                     </div>
                 </div>`;
             }).join('');
@@ -4490,7 +5087,9 @@
         };
 
         function switchAdminTab(tab) {
-            ['orders', 'reports', 'promos', 'records', 'returns', 'collections', 'products', 'pages', 'traffic', 'settings'].forEach(t => {
+            const allowed = isMainAdmin() ? ALL_ADMIN_TABS : NON_MAIN_TABS;
+            if (!allowed.includes(tab)) tab = 'orders';
+            ALL_ADMIN_TABS.forEach(t => {
                 const panel = document.getElementById(`admin-panel-${t}`);
                 const tabBtn = document.getElementById(`admin-tab-${t}`);
                 if (panel) panel.classList.toggle('hidden', t !== tab);
@@ -4498,6 +5097,7 @@
                     tabBtn.className = t === tab
                         ? "px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-black rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full bg-sky-500/15 text-brand-accent border border-sky-500/30"
                         : "px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent";
+                    if (!allowed.includes(t)) tabBtn.classList.add('hidden');
                 }
             });
             lucide.createIcons();
@@ -4663,6 +5263,12 @@
                 case 'hero-video-mute': { const v = el.parentElement.querySelector('video'); if (v) { v.muted = !v.muted; el.textContent = v.muted ? '🔇' : '🔊'; if (!v.muted) v.play().catch(() => {}); } break; }
                 case 'go-page': e.preventDefault(); goToPage(id); break;
                 case 'edit-page': editPageInForm(id); break;
+                case 'req-approve': approveChangeRequest(id); break;
+                case 'req-reject': rejectChangeRequest(id); break;
+                case 'req-delete': deleteChangeRequest(id); break;
+                case 'req-resubmit': startResubmit(id); break;
+                case 'admin-edit': editAdminInForm(id); break;
+                case 'admin-remove': removeAdminFromFirebase(id); break;
                 case 'delete-page': deletePageFromFirebase(id); break;
                 case 'card-color': selectedColors[id] = el.dataset.color; renderStoreProducts(); break;
                 case 'open-detail': openProductDetail(id); break;
