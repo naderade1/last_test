@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Al5oagh Lakost | كولكشن جواكيت شتاء 2027</title>
+    <title>Al5oagh Lakost | كولكشن جواكيت شتاء 2026</title>
     <link id="site-favicon" rel="icon" href="logo.jpg">
 
     <!-- خطوط جوجل -->
@@ -77,30 +77,10 @@
 </head>
 <body class="bg-brand-black text-white font-sans antialiased selection:bg-brand-accent selection:text-black">
 
-    <!-- 1. شريط الإعلانات العلوي -->
-    <div class="safe-top bg-gradient-to-r from-slate-950 via-brand-navy to-slate-950 border-b border-sky-500/20 text-xs sm:text-sm py-2.5 px-4 text-center font-medium">
-        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sky-100">
-            <span class="flex items-center gap-1.5">
-                <i data-lucide="package-check" class="w-4 h-4 text-brand-accent"></i>
-                شحن خلال 4-6 أيام عمل (نظام الحجز بالدفعات)
-            </span>
-            <span class="hidden sm:inline text-sky-500/40">•</span>
-            <span class="flex items-center gap-1.5">
-                <i data-lucide="eye" class="w-4 h-4 text-emerald-400"></i>
-                مسموح بالمعاينة الكاملة قبل الاستلام
-            </span>
-            <span class="hidden md:inline text-sky-500/40">•</span>
-            <span class="flex items-center gap-1.5 text-amber-300 font-bold">
-                <i data-lucide="zap" class="w-4 h-4"></i>
-                شحن مجاني للدفع أونلاين (InstaPay / كاش)
-            </span>
-        </div>
-    </div>
-
     <!-- 2. الهيدر -->
-    <header class="sticky top-0 z-40 glass-nav border-b border-brand-border">
+    <header class="safe-top sticky top-0 z-40 glass-nav border-b border-brand-border">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-1.5 sm:gap-2">
-            <a href="#" class="flex items-center gap-2 sm:gap-3 group min-w-0">
+            <a href="./" data-act="go-page" data-id="clothes" class="flex items-center gap-2 sm:gap-3 group min-w-0">
                 <div class="relative w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-black border border-brand-gold/50 group-hover:border-brand-accent transition-all overflow-hidden flex items-center justify-center shadow-lg shadow-amber-500/15 shrink-0">
                     <img id="header-logo-img" src="logo.jpg" alt="Al5oagh Lakost Logo" class="w-full h-full object-contain p-0.5">
                     <span id="brand-logo-letter" class="hidden font-black text-base sm:text-lg text-white">AL</span>
@@ -112,11 +92,8 @@
             </a>
 
             <nav class="hidden lg:flex items-center gap-6 text-sm font-semibold text-zinc-300">
-                <a href="#catalog" class="hover:text-white transition-colors">كولكشن الشتاء</a>
-                <button onclick="openSizeGuide()" class="hover:text-brand-accent transition-colors flex items-center gap-1.5">
-                    <i data-lucide="ruler" class="w-4 h-4"></i>
-                    جدول المقاسات (بالـ سم)
-                </button>
+                <a href="#catalog" id="nav-catalog-link" class="hover:text-white transition-colors">كولكشن الشتاء</a>
+                <span id="header-page-links" class="contents"></span>
                 <button onclick="openReturnModal()" class="hover:text-amber-300 text-amber-400 font-bold transition-colors flex items-center gap-1.5">
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                     طلباتي / مرتجع (10 أيام)
@@ -132,10 +109,6 @@
 
                 <button onclick="openReturnModal()" class="lg:hidden p-2 sm:p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-400 hover:text-amber-300" title="طلباتي / استبدال ومرتجع">
                     <i data-lucide="rotate-ccw" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-                </button>
-
-                <button onclick="openSizeGuide()" class="lg:hidden p-2 sm:p-2.5 rounded-xl bg-brand-card border border-brand-border text-zinc-300 hover:text-white" title="جدول المقاسات">
-                    <i data-lucide="ruler" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                 </button>
 
                 <div id="auth-header-slot">
@@ -164,48 +137,21 @@
             <!-- فيديو الشمال -->
             <div id="hero-video-left" class="hidden order-3 lg:order-3 col-span-2 lg:col-span-1 justify-self-center w-full max-w-2xl lg:max-w-[52rem]"></div>
             <div class="w-full space-y-6 text-center col-span-2 lg:col-span-1 lg:col-start-2 order-1 lg:order-2">
-                <div class="mx-auto w-32 h-32 sm:w-44 sm:h-44 lg:w-52 lg:h-52 rounded-3xl bg-black border-2 border-brand-gold/60 p-2 shadow-2xl shadow-amber-500/20 flex items-center justify-center ring-4 ring-sky-500/10">
-                    <img id="hero-logo-img" src="logo.jpg" alt="Al5oagh Lakost Emblem" class="w-full h-full object-contain rounded-2xl">
-                </div>
-
-                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-card border border-brand-border text-xs sm:text-sm text-brand-accent font-semibold">
+                <div id="hero-badge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-card border border-brand-border text-xs sm:text-sm text-brand-accent font-semibold">
                     <span class="w-2 h-2 rounded-full bg-brand-accent animate-ping"></span>
-                    الدفعة الأولى (Drop #01) مفتوحة الآن للحجز
-                </div>
-
-                <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black leading-tight tracking-tight">
-                    كولكشن شتاء 2027
-                    <span class="block text-transparent bg-clip-text bg-gradient-to-l from-white via-zinc-300 to-zinc-500 mt-1">لو مش لاقي حضن يدفيك...الخواجه لاكوست هينسيك.</span>
-                </h1>
-
-                <p class="text-zinc-400 text-sm sm:text-lg max-w-2xl mx-auto leading-relaxed">
-                    خامات تقيلة مستوردة وتقفيل ممتاز من <strong class="text-white" id="hero-brand-name">Al5oagh Lakost</strong>، بنشتغل بنظام <strong class="text-white">الدفعات المحدودة (12 قطعة فقط لكل موديل)</strong> عشان نضمنلك أعلى جودة بأفضل سعر، ومعاينة كاملة قدام المندوب قبل ما تستلم.
-                </p>
-
-                <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-2">
-                    <div class="flex items-center gap-2 bg-brand-card border border-brand-border px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm text-zinc-200">
-                        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
-                        <span>معاينة قبل الاستلام</span>
-                    </div>
-                    <div class="flex items-center gap-2 bg-brand-card border border-brand-border px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm text-zinc-200">
-                        <i data-lucide="layers" class="w-4 h-4 text-brand-accent"></i>
-                        <span>12 قطعة فقط لكل دفعة</span>
-                    </div>
-                    <div class="flex items-center gap-2 bg-brand-card border border-brand-border px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm text-zinc-200">
-                        <i data-lucide="refresh-cw" class="w-4 h-4 text-amber-400"></i>
-                        <span>ضمان واستبدال خلال 10 أيام</span>
-                    </div>
+                    <span id="hero-badge-text">الدفعة الأولى (Drop #01) مفتوحة الآن للحجز</span>
                 </div>
 
                 <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-4">
                     <a href="#catalog" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-white text-black hover:bg-brand-accent font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2 shadow-xl shadow-white/10">
-                        <span>تصفح الجواكيت المتاحة</span>
+                        <span id="hero-browse-text">تصفح الجواكيت المتاحة</span>
                         <i data-lucide="arrow-down-left" class="w-5 h-5"></i>
                     </a>
                     <button onclick="openReturnModal()" class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-brand-card hover:bg-zinc-800 border border-amber-500/40 text-amber-300 font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-2">
                         <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
                         <span>متابعة طلبي / استبدال ومرتجع</span>
                     </button>
+                    <span id="hero-page-buttons" class="contents"></span>
                 </div>
             </div>
         </div>
@@ -220,7 +166,7 @@
                 <p class="text-zinc-400 mt-2 text-xs sm:text-base">اضغط على أي قطعة لمشاهدة جميع صورها واختيار اللون والمقاس المناسب.</p>
             </div>
 
-            <button onclick="openSizeGuide()" class="self-start md:self-auto inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-brand-accent hover:text-white bg-brand-card border border-brand-border px-4 py-2.5 rounded-xl transition-colors">
+            <button id="catalog-size-guide-btn" onclick="openSizeGuide()" class="self-start md:self-auto inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-brand-accent hover:text-white bg-brand-card border border-brand-border px-4 py-2.5 rounded-xl transition-colors">
                 <i data-lucide="ruler" class="w-4 h-4"></i>
                 <span>مش متأكد من مقاسك؟ افتح جدول المقاسات</span>
             </button>
@@ -412,6 +358,13 @@
                             <i data-lucide="shopping-bag" class="w-5 h-5"></i>
                             <span id="pd-add-btn-text">أضف للسلة</span>
                         </button>
+                        <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] sm:text-xs text-zinc-400 pt-1">
+                            <span class="flex items-center gap-1"><i data-lucide="package-check" class="w-3.5 h-3.5 text-brand-accent"></i>شحن خلال 4-6 أيام عمل</span>
+                            <span class="text-zinc-600">•</span>
+                            <span class="flex items-center gap-1"><i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-400"></i>معاينة قبل الاستلام</span>
+                            <span class="text-zinc-600">•</span>
+                            <span class="flex items-center gap-1 text-amber-300 font-bold"><i data-lucide="zap" class="w-3.5 h-3.5"></i>شحن مجاني للدفع أونلاين (InstaPay / كاش)</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -635,6 +588,10 @@
                     <i data-lucide="shirt" class="w-4 h-4 shrink-0"></i>
                     <span>المنتجات والدفعات</span>
                 </button>
+                <button data-act="admin-tab" data-tab="pages" id="admin-tab-pages" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent">
+                    <i data-lucide="layout-grid" class="w-4 h-4 shrink-0"></i>
+                    <span>الصفحات</span>
+                </button>
                 <button data-act="admin-tab" data-tab="traffic" id="admin-tab-traffic" class="px-3.5 py-3 md:py-2.5 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap md:whitespace-normal md:text-start flex items-center gap-2 md:w-full text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent">
                     <i data-lucide="activity" class="w-4 h-4 shrink-0"></i>
                     <span>الزيارات</span>
@@ -658,6 +615,9 @@
                             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
                             <span>تصدير الفواتير (Excel)</span>
                         </button>
+                    </div>
+                    <div id="admin-orders-page-wrap" class="hidden">
+                        <select id="admin-orders-page-select" onchange="setAdminOrdersPage(this.value)" class="bg-black border border-brand-border rounded-xl px-3 py-2 text-xs text-zinc-200 outline-none"></select>
                     </div>
                     <div id="admin-orders-list" class="space-y-3"></div>
                 </div>
@@ -751,11 +711,15 @@
 
                         <form id="admin-collection-form" onsubmit="saveCollectionToFirebase(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                             <input type="hidden" id="edit-collection-id">
-                            <div class="sm:col-span-5">
+                            <div class="sm:col-span-3">
+                                <label class="block text-xs font-bold text-brand-accent mb-1">الصفحة</label>
+                                <select id="col-page" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3 py-2.5 text-sm text-white outline-none"></select>
+                            </div>
+                            <div class="sm:col-span-4">
                                 <label class="block text-xs font-bold text-zinc-400 mb-1">اسم المجموعة *</label>
                                 <input type="text" id="col-name" required maxlength="80" placeholder="مثال: كولكشن الجواكيت البامب" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
                             </div>
-                            <div class="sm:col-span-5">
+                            <div class="sm:col-span-3">
                                 <label class="block text-xs font-bold text-zinc-400 mb-1">وصف مختصر للمجموعة (اختياري)</label>
                                 <input type="text" id="col-desc" maxlength="160" placeholder="مثال: موديلات ضد المطر مبطنة فايبر" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
                             </div>
@@ -813,6 +777,10 @@
                         <form id="admin-product-form" onsubmit="saveProductToFirebase(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             <input type="hidden" id="edit-product-id">
 
+                            <div>
+                                <label class="block text-xs font-bold text-brand-accent mb-1">الصفحة التابع لها المنتج</label>
+                                <select id="prod-page" onchange="syncCollectionDropdowns()" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"></select>
+                            </div>
                             <div>
                                 <label class="block text-xs font-bold text-brand-accent mb-1">المجموعة التابع لها المنتج</label>
                                 <select id="prod-collection" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
@@ -905,6 +873,7 @@
                     <div class="space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <h4 class="font-black text-base text-white" id="admin-products-list-heading">المنتجات المنشورة حالياً (تحكم سريع في عداد الدفعة):</h4>
+                            <select id="admin-filter-page-select" onchange="setAdminPageFilter(this.value)" class="bg-black border border-brand-border rounded-xl px-3 py-1.5 text-xs text-zinc-200 outline-none"></select>
                             <select id="admin-filter-collection-select" onchange="setAdminCollectionFilter(this.value)" class="bg-black border border-brand-border rounded-xl px-3 py-1.5 text-xs text-zinc-200 outline-none">
                                 <option value="">فلترة حسب المجموعة: الكل</option>
                             </select>
@@ -914,6 +883,66 @@
                 </div>
 
                 <!-- ح) الإعدادات -->
+                <div id="admin-panel-pages" class="hidden space-y-6">
+                    <div class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
+                        <h4 class="font-black text-base text-white flex items-center gap-2" id="page-form-title">
+                            <i data-lucide="layout-grid" class="w-5 h-5 text-brand-accent"></i>
+                            <span>إضافة صفحة جديدة (مثل: عطور، أحذية...)</span>
+                        </h4>
+                        <form id="admin-page-form" onsubmit="savePageToFirebase(event)" class="space-y-4">
+                            <input type="hidden" id="edit-page-id">
+                            <div>
+                                <label class="block text-xs font-bold text-zinc-400 mb-1.5">اسم الصفحة (بيظهر على الزرار) *</label>
+                                <input type="text" id="pg-name" required maxlength="40" placeholder="مثال: العطور" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-4 py-2.5 text-sm text-white outline-none">
+                            </div>
+                            <div class="bg-black/60 border border-brand-border rounded-2xl p-4 space-y-3">
+                                <span class="text-sm font-black text-brand-accent block">الشارة فوق الأزرار في الصفحة</span>
+                                <input type="text" id="pg-badge-text" maxlength="80" placeholder="مثال: الدفعة الأولى (Drop #01) مفتوحة الآن للحجز" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-4 py-2.5 text-sm text-white outline-none">
+                                <label class="flex items-center gap-2 text-xs font-bold text-zinc-300 cursor-pointer">
+                                    <input type="checkbox" id="pg-badge-hidden" class="w-4 h-4 accent-amber-500">
+                                    إخفاء الشارة (لو الخانة فاضية بتتخفي برضو)
+                                </label>
+                            </div>
+                            <div class="bg-black/60 border border-amber-500/30 rounded-2xl p-4 space-y-3">
+                                <div>
+                                    <span class="text-sm font-black text-amber-400 block">فيديوهات جنب الأزرار (بالعرض)</span>
+                                    <span class="text-[11px] text-zinc-400 leading-relaxed block">ارفع فيديو من جهازك (mp4 أو webm، لحد <strong class="text-zinc-200">10 ميجا</strong>) أو الصق رابط يوتيوب / ملف mp4 مباشر / جوجل درايف. سيب الخانة فاضية لو مش عايز فيديو.</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold text-zinc-400">فيديو اليمين</label>
+                                        <input type="text" id="pg-video-right" oninput="refreshHeroVideoStatus('right')" dir="ltr" placeholder="رابط، أو ارفع فيديو من الزرار" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-xs text-white outline-none text-left">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <label for="pg-video-file-right" class="cursor-pointer py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black text-xs">رفع فيديو من الجهاز</label>
+                                            <input type="file" id="pg-video-file-right" accept="video/mp4,video/webm" onchange="uploadHeroVideo('right', event)" class="hidden">
+                                            <button type="button" onclick="document.getElementById('pg-video-right').value=''; refreshHeroVideoStatus('right')" class="py-1.5 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs">مسح</button>
+                                            <span id="pg-video-status-right" class="text-[11px] text-zinc-400"></span>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <label class="block text-xs font-bold text-zinc-400">فيديو الشمال</label>
+                                        <input type="text" id="pg-video-left" oninput="refreshHeroVideoStatus('left')" dir="ltr" placeholder="رابط، أو ارفع فيديو من الزرار" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-xs text-white outline-none text-left">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <label for="pg-video-file-left" class="cursor-pointer py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black text-xs">رفع فيديو من الجهاز</label>
+                                            <input type="file" id="pg-video-file-left" accept="video/mp4,video/webm" onchange="uploadHeroVideo('left', event)" class="hidden">
+                                            <button type="button" onclick="document.getElementById('pg-video-left').value=''; refreshHeroVideoStatus('left')" class="py-1.5 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs">مسح</button>
+                                            <span id="pg-video-status-left" class="text-[11px] text-zinc-400"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="submit" class="py-2.5 px-6 rounded-xl bg-brand-accent hover:bg-sky-300 text-black font-black text-sm transition-all"><span id="save-page-btn-text">إضافة الصفحة</span></button>
+                                <button type="button" id="cancel-page-edit-btn" onclick="resetPageForm()" class="hidden py-2.5 px-4 rounded-xl bg-zinc-800 text-zinc-300 font-bold text-xs">إلغاء التعديل</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="space-y-3">
+                        <h4 class="font-black text-base text-white">الصفحات الحالية:</h4>
+                        <div id="admin-pages-list" class="space-y-3"></div>
+                    </div>
+                </div>
+
                 <div id="admin-panel-traffic" class="hidden space-y-6">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="bg-black border border-emerald-500/30 rounded-2xl p-6 text-center space-y-2">
@@ -971,36 +1000,6 @@
                             <div>
                                 <label class="block text-xs font-bold text-zinc-400 mb-1.5">مصاريف الشحن الافتراضية (ج.م)</label>
                                 <input type="number" id="set-shipping" value="70" min="0" required class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-4 py-2.5 text-sm text-white outline-none">
-                            </div>
-                        </div>
-
-                        <!-- فيديوهات الصفحة الرئيسية -->
-                        <div class="bg-black/60 border border-amber-500/30 rounded-2xl p-4 space-y-3">
-                            <div>
-                                <span class="text-sm font-black text-amber-400 block">فيديوهات جنب اللوجو (الصفحة الرئيسية — بالعرض)</span>
-                                <span class="text-[11px] text-zinc-400 leading-relaxed block">ارفع فيديو من جهازك (mp4 أو webm، لحد <strong class="text-zinc-200">10 ميجا</strong>، الأفضل 8–15 ثانية بالعرض 16:9) أو الصق رابط يوتيوب / ملف mp4 مباشر / جوجل درايف. بعد الرفع أو اللصق اضغط "حفظ الإعدادات". سيب الخانة فاضية لو مش عايز فيديو. الفيديو بيشتغل تلقائي وبدون صوت ويتكرر.</span>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div class="space-y-1.5">
-                                    <label class="block text-xs font-bold text-zinc-400">فيديو اليمين</label>
-                                    <input type="text" id="set-hero-video-right" oninput="refreshHeroVideoStatus('right')" dir="ltr" placeholder="رابط، أو ارفع فيديو من الزرار" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-xs text-white outline-none text-left">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <label for="hero-video-file-right" class="cursor-pointer py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black text-xs">رفع فيديو من الجهاز</label>
-                                        <input type="file" id="hero-video-file-right" accept="video/mp4,video/webm" onchange="uploadHeroVideo('right', event)" class="hidden">
-                                        <button type="button" onclick="document.getElementById('set-hero-video-right').value=''; refreshHeroVideoStatus('right')" class="py-1.5 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs">مسح</button>
-                                        <span id="hero-video-status-right" class="text-[11px] text-zinc-400"></span>
-                                    </div>
-                                </div>
-                                <div class="space-y-1.5">
-                                    <label class="block text-xs font-bold text-zinc-400">فيديو الشمال</label>
-                                    <input type="text" id="set-hero-video-left" oninput="refreshHeroVideoStatus('left')" dir="ltr" placeholder="رابط، أو ارفع فيديو من الزرار" class="w-full bg-black border border-brand-border focus:border-brand-accent rounded-xl px-3.5 py-2.5 text-xs text-white outline-none text-left">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <label for="hero-video-file-left" class="cursor-pointer py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black text-xs">رفع فيديو من الجهاز</label>
-                                        <input type="file" id="hero-video-file-left" accept="video/mp4,video/webm" onchange="uploadHeroVideo('left', event)" class="hidden">
-                                        <button type="button" onclick="document.getElementById('set-hero-video-left').value=''; refreshHeroVideoStatus('left')" class="py-1.5 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs">مسح</button>
-                                        <span id="hero-video-status-left" class="text-[11px] text-zinc-400"></span>
-                                    </div>
-                                </div>
                             </div>
                         </div>
 
@@ -1376,6 +1375,8 @@
             whatsapp: "201000000000",
             shippingFee: 70,
             logoUrl: DEFAULT_LOGO_PATH,
+            heroBadgeText: 'الدفعة الأولى (Drop #01) مفتوحة الآن للحجز',
+            heroBadgeHidden: false,
             heroVideoRight: '',
             heroVideoLeft: '',
             governorateRates: {}
@@ -1793,6 +1794,8 @@
                     whatsapp: String(d.whatsapp || storeSettings.whatsapp).replace(/\D/g, ''),
                     shippingFee: num(d.shippingFee, 70),
                     logoUrl: String(d.logoUrl || DEFAULT_LOGO_PATH),
+                    heroBadgeText: d.heroBadgeText === undefined ? 'الدفعة الأولى (Drop #01) مفتوحة الآن للحجز' : String(d.heroBadgeText).slice(0, 80),
+                    heroBadgeHidden: d.heroBadgeHidden === true,
                     heroVideoRight: String(d.heroVideoRight || ''),
                     heroVideoLeft: String(d.heroVideoLeft || ''),
                     governorateRates: cleanRates
@@ -1895,21 +1898,22 @@
             return `<div class="relative aspect-video rounded-2xl overflow-hidden bg-black border-2 border-brand-gold/40 shadow-2xl shadow-amber-500/10 ring-4 ring-sky-500/10">${inner}</div>`;
         }
 
-        function renderHeroVideos() {
-            const slots = [['hero-video-right', storeSettings.heroVideoRight], ['hero-video-left', storeSettings.heroVideoLeft]];
+        function renderHeroVideos(page) {
+            const slots = [['hero-video-right', page && page.videoRight], ['hero-video-left', page && page.videoLeft]];
             const infos = slots.map(([, url]) => parseVideoUrl(url));
             const count = infos.filter(Boolean).length;
             slots.forEach(([id], i) => {
                 const el = document.getElementById(id);
                 if (!el) return;
                 const key = infos[i] ? JSON.stringify(infos[i]) : '';
-                if (el.dataset.key !== key) {          // ما نعيدش تحميل الفيديو لو ماتغيّرش
+                if (el.dataset.key !== key) {
                     el.innerHTML = infos[i] ? videoSlotHtml(infos[i]) : '';
                     el.dataset.key = key;
                     if (infos[i] && infos[i].type === 'upload') attachUploadedVideo(el, infos[i], key);
                 }
                 el.classList.toggle('hidden', !infos[i]);
-                if (count === 1) el.classList.add(id === 'hero-video-right' ? 'lg:col-start-1' : 'lg:col-start-3');
+                if (count === 1)
+                    el.classList.add(id === 'hero-video-right' ? 'lg:col-start-1' : 'lg:col-start-3');
                 else { el.classList.remove('lg:col-start-1'); el.classList.remove('lg:col-start-3'); }
             });
         }
@@ -1982,8 +1986,8 @@
         }
 
         window.refreshHeroVideoStatus = function (slot) {
-            const val = document.getElementById(`set-hero-video-${slot}`).value.trim();
-            const st = document.getElementById(`hero-video-status-${slot}`);
+            const val = document.getElementById(`pg-video-${slot}`).value.trim();
+            const st = document.getElementById(`pg-video-status-${slot}`);
             if (!st) return;
             const info = parseVideoUrl(val);
             st.textContent = !val ? '' : (info ? (info.type === 'upload' ? '✅ فيديو مرفوع (اضغط حفظ الإعدادات)' : '✅ رابط مقبول') : '⚠️ رابط غير مدعوم');
@@ -2001,8 +2005,8 @@
                 showToast(`⚠️ حجم الفيديو ${(file.size / 1048576).toFixed(1)} ميجا. الحد الأقصى 10 ميجا — قصّره أو ضغطه الأول.`);
                 return;
             }
-            const st = document.getElementById(`hero-video-status-${slot}`);
-            const input = document.getElementById(`set-hero-video-${slot}`);
+            const st = document.getElementById(`pg-video-status-${slot}`);
+            const input = document.getElementById(`pg-video-${slot}`);
             try {
                 const buf = new Uint8Array(await file.arrayBuffer());
                 const total = Math.ceil(buf.length / VIDEO_CHUNK_BYTES);
@@ -2037,7 +2041,6 @@
         function applyStoreSettingsToUI() {
             document.title = `${storeSettings.brandName} | كولكشن جواكيت شتاء 2026`;
             document.getElementById('header-brand-name').textContent = storeSettings.brandName;
-            document.getElementById('hero-brand-name').textContent = storeSettings.brandName;
             document.getElementById('brand-logo-letter').textContent = storeSettings.brandName.substring(0, 2).toUpperCase();
 
             const logoSrc = safeLogoUrl(storeSettings.logoUrl);
@@ -2063,14 +2066,253 @@
             document.getElementById('set-whatsapp').value = storeSettings.whatsapp;
             document.getElementById('set-shipping').value = storeSettings.shippingFee;
             document.getElementById('set-logo-url').value = storeSettings.logoUrl;
-            document.getElementById('set-hero-video-right').value = storeSettings.heroVideoRight;
-            document.getElementById('set-hero-video-left').value = storeSettings.heroVideoLeft;
-            renderHeroVideos();
-            refreshHeroVideoStatus('right'); refreshHeroVideoStatus('left');
+            renderPageUI();
 
             renderAdminGovRatesInputs();
             syncCheckoutGovernorateDropdown();
             updateCartTotals();
+        }
+
+
+        // ---------------------------------------------------------------
+        // الصفحات المتعددة (ملابس / عطور / ...)
+        // ---------------------------------------------------------------
+        const DEFAULT_PAGE_ID = 'clothes';
+        let pagesList = [];
+        let pagesLoaded = false;
+        let currentPageId = (() => { try { const v = new URLSearchParams(location.search).get('page'); return (v && /^[A-Za-z0-9_-]{1,30}$/.test(v)) ? v : 'clothes'; } catch (e) { return 'clothes'; } })();
+        let activeAdminPageFilter = '';
+        let activeAdminOrdersPage = 'ALL';
+
+        const pageOf = (x) => (x && x.pageId) ? String(x.pageId) : DEFAULT_PAGE_ID;
+
+        function effectivePages() {
+            const main = pagesList.find(p => p.id === DEFAULT_PAGE_ID);
+            const mainEff = main ? { ...main } : {
+                id: DEFAULT_PAGE_ID, name: 'ملابس',
+                badgeText: storeSettings.heroBadgeText, badgeHidden: storeSettings.heroBadgeHidden,
+                videoRight: storeSettings.heroVideoRight, videoLeft: storeSettings.heroVideoLeft
+            };
+            if (!mainEff.name) mainEff.name = 'ملابس';
+            const others = pagesList.filter(p => p.id !== DEFAULT_PAGE_ID)
+                .sort((a, b) => num(a.order) - num(b.order));
+            return [mainEff, ...others];
+        }
+        function getEffectivePage(id) { return effectivePages().find(p => p.id === id) || null; }
+        function storeProducts() { return productsList.filter(p => pageOf(p) === currentPageId); }
+        function storeCollections() { return collectionsList.filter(c => pageOf(c) === currentPageId); }
+
+        function readPageFromUrl() {
+            let id = null;
+            try { id = new URLSearchParams(location.search).get('page'); } catch (e) {}
+            return (id && /^[A-Za-z0-9_-]{1,30}$/.test(id)) ? id : DEFAULT_PAGE_ID;
+        }
+
+        window.goToPage = function (id, push = true) {
+            currentPageId = id || DEFAULT_PAGE_ID;
+            activeStoreCollectionFilter = 'ALL';
+            if (push) {
+                try {
+                    history.pushState({}, '', currentPageId === DEFAULT_PAGE_ID ? location.pathname : `${location.pathname}?page=${encodeURIComponent(currentPageId)}`);
+                } catch (e) {}
+            }
+            renderPageUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+        window.addEventListener('popstate', () => { currentPageId = readPageFromUrl(); activeStoreCollectionFilter = 'ALL'; renderPageUI(); });
+
+        function renderPageUI() {
+            if (pagesLoaded && !getEffectivePage(currentPageId)) {
+                currentPageId = DEFAULT_PAGE_ID;
+                try { history.replaceState({}, '', location.pathname); } catch (e) {}
+            }
+            const pages = effectivePages();
+            const page = pages.find(p => p.id === currentPageId) || pages[0];
+
+            const badgeEl = document.getElementById('hero-badge');
+            const badgeTxt = String((page && page.badgeText) || '').trim();
+            if (badgeEl) {
+                document.getElementById('hero-badge-text').textContent = badgeTxt;
+                badgeEl.classList.toggle('hidden', !!(page && page.badgeHidden) || !badgeTxt);
+            }
+            renderHeroVideos(page);
+
+            const isMain = currentPageId === DEFAULT_PAGE_ID;
+            const browse = document.getElementById('hero-browse-text');
+            if (browse) browse.textContent = isMain ? 'تصفح الجواكيت المتاحة' : `تصفح ${page ? page.name : ''}`;
+            const others = pages.filter(p => p.id !== currentPageId);
+            const btns = document.getElementById('hero-page-buttons');
+            if (btns) btns.innerHTML = others.map(p => `<button type="button" data-act="go-page" data-id="${esc(p.id)}" class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-brand-card hover:bg-zinc-800 border border-sky-500/40 text-brand-accent font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-2"><i data-lucide="layout-grid" class="w-5 h-5"></i><span>${esc(p.name)}</span></button>`).join('');
+            const links = document.getElementById('header-page-links');
+            if (links) links.innerHTML = others.map(p => `<button type="button" data-act="go-page" data-id="${esc(p.id)}" class="hover:text-white transition-colors">${esc(p.name)}</button>`).join('');
+            const navCat = document.getElementById('nav-catalog-link');
+            if (navCat) navCat.textContent = isMain ? 'كولكشن الشتاء' : (page ? page.name : '');
+            const sg = document.getElementById('catalog-size-guide-btn');
+            if (sg) sg.classList.toggle('hidden', !isMain);
+
+            renderStoreCollectionTabs();
+            renderStoreProducts();
+            lucide.createIcons();
+        }
+
+        onSnapshot(collection(db, "pages"), (snapshot) => {
+            pagesList = [];
+            snapshot.forEach((d) => pagesList.push({ id: d.id, ...d.data() }));
+            pagesLoaded = true;
+            syncPageSelects();
+            renderPageUI();
+            renderAdminPages();
+            syncCollectionDropdowns();
+            renderAdminCollections();
+            renderAdminProductsList();
+            renderAdminOrders();
+        }, (err) => { console.error("pages read error:", err); pagesLoaded = true; renderPageUI(); });
+
+        function syncPageSelects() {
+            const pages = effectivePages();
+            const opts = pages.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+            ['prod-page', 'col-page'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = opts;
+                el.value = pages.some(p => p.id === prev) ? prev : DEFAULT_PAGE_ID;
+            });
+            const f = document.getElementById('admin-filter-page-select');
+            if (f) {
+                f.innerHTML = `<option value="">كل الصفحات</option>` + opts;
+                f.value = pages.some(p => p.id === activeAdminPageFilter) ? activeAdminPageFilter : '';
+                f.classList.toggle('hidden', pages.length < 2);
+            }
+            const o = document.getElementById('admin-orders-page-select');
+            if (o) {
+                o.innerHTML = `<option value="ALL">طلبات كل الصفحات</option>` + opts;
+                if (activeAdminOrdersPage !== 'ALL' && !pages.some(p => p.id === activeAdminOrdersPage)) activeAdminOrdersPage = 'ALL';
+                o.value = activeAdminOrdersPage;
+                document.getElementById('admin-orders-page-wrap').classList.toggle('hidden', pages.length < 2);
+            }
+        }
+
+        function orderPageIds(o) {
+            const set = new Set();
+            (Array.isArray(o.items) ? o.items : []).forEach(it => {
+                const pr = productsList.find(p => p.id === it.productId);
+                set.add(pr ? pageOf(pr) : DEFAULT_PAGE_ID);
+            });
+            if (!set.size) set.add(DEFAULT_PAGE_ID);
+            return set;
+        }
+
+        // ---- لوحة الإدارة: الصفحات ----
+        window.setAdminPageFilter = function (v) { activeAdminPageFilter = v || ''; renderAdminProductsList(); };
+        window.setAdminOrdersPage = function (v) { activeAdminOrdersPage = v || 'ALL'; renderAdminOrders(); };
+
+        function renderAdminPages() {
+            const box = document.getElementById('admin-pages-list');
+            if (!box) return;
+            box.innerHTML = effectivePages().map(p => {
+                const nProd = productsList.filter(x => pageOf(x) === p.id).length;
+                const nCol = collectionsList.filter(x => pageOf(x) === p.id).length;
+                const isMain = p.id === DEFAULT_PAGE_ID;
+                const id = esc(p.id);
+                return `<div class="bg-brand-card border border-brand-border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="font-black text-white flex items-center gap-2">${esc(p.name)} ${isMain ? '<span class="text-[10px] bg-amber-500 text-black px-2 py-0.5 rounded-full">الصفحة الرئيسية</span>' : ''}</div>
+                        <div class="text-xs text-zinc-400 mt-1">${nProd} منتج • ${nCol} مجموعة${isMain ? '' : ` • رابط مباشر: <span dir="ltr" class="text-zinc-300">?page=${id}</span>`}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button data-act="edit-page" data-id="${id}" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-400" title="تعديل"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                        ${isMain ? '' : `<button data-act="delete-page" data-id="${id}" class="p-2 rounded-xl bg-red-950/60 hover:bg-red-900 text-red-400" title="حذف"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`}
+                    </div>
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        window.resetPageForm = function () {
+            document.getElementById('admin-page-form').reset();
+            document.getElementById('edit-page-id').value = '';
+            document.getElementById('page-form-title').innerHTML = `<i data-lucide="layout-grid" class="w-5 h-5 text-brand-accent"></i><span>إضافة صفحة جديدة (مثل: عطور، أحذية...)</span>`;
+            document.getElementById('save-page-btn-text').textContent = 'إضافة الصفحة';
+            document.getElementById('cancel-page-edit-btn').classList.add('hidden');
+            refreshHeroVideoStatus('right'); refreshHeroVideoStatus('left');
+            lucide.createIcons();
+        };
+
+        function editPageInForm(id) {
+            const p = getEffectivePage(id);
+            if (!p) return;
+            document.getElementById('edit-page-id').value = p.id;
+            document.getElementById('pg-name').value = p.name || '';
+            document.getElementById('pg-badge-text').value = p.badgeText || '';
+            document.getElementById('pg-badge-hidden').checked = !!p.badgeHidden;
+            document.getElementById('pg-video-right').value = p.videoRight || '';
+            document.getElementById('pg-video-left').value = p.videoLeft || '';
+            document.getElementById('page-form-title').innerHTML = `<i data-lucide="edit-3" class="w-5 h-5 text-amber-400"></i><span>تعديل صفحة: ${esc(p.name)}</span>`;
+            document.getElementById('save-page-btn-text').textContent = 'حفظ التعديلات';
+            document.getElementById('cancel-page-edit-btn').classList.remove('hidden');
+            refreshHeroVideoStatus('right'); refreshHeroVideoStatus('left');
+            lucide.createIcons();
+            document.getElementById('admin-page-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        window.savePageToFirebase = async function (e) {
+            e.preventDefault();
+            if (!isCurrentUserAdmin) return;
+            const editId = document.getElementById('edit-page-id').value;
+            const name = document.getElementById('pg-name').value.trim().slice(0, 40);
+            if (!name) return;
+            const vals = {};
+            for (const [field, inputId, label] of [['videoRight', 'pg-video-right', 'اليمين'], ['videoLeft', 'pg-video-left', 'الشمال']]) {
+                const raw = document.getElementById(inputId).value.trim();
+                if (raw && !parseVideoUrl(raw)) {
+                    showToast(`⚠️ رابط فيديو ${label} مش مدعوم. استخدم رابط يوتيوب أو ملف mp4/webm مباشر (https) أو درايف.`);
+                    return;
+                }
+                vals[field] = raw;
+            }
+            const data = {
+                name,
+                badgeText: document.getElementById('pg-badge-text').value.trim().slice(0, 80),
+                badgeHidden: document.getElementById('pg-badge-hidden').checked,
+                videoRight: vals.videoRight,
+                videoLeft: vals.videoLeft
+            };
+            try {
+                if (editId) {
+                    const old = getEffectivePage(editId) || {};
+                    await setDoc(doc(db, "pages", editId), data, { merge: true });
+                    if (old.videoRight && old.videoRight !== data.videoRight) deleteUploadedVideoChunks(old.videoRight);
+                    if (old.videoLeft && old.videoLeft !== data.videoLeft) deleteUploadedVideoChunks(old.videoLeft);
+                    showToast("تم حفظ الصفحة ✅");
+                } else {
+                    const newId = 'p' + randomVisitId(8);
+                    await setDoc(doc(db, "pages", newId), { ...data, order: Date.now(), createdAt: serverTimestamp() });
+                    showToast(`تمت إضافة صفحة "${name}" ✅ — ضيف لها مجموعات ومنتجات`);
+                }
+                resetPageForm();
+            } catch (err) {
+                console.error(err);
+                showToast("⚠️ تعذر حفظ الصفحة: تأكد من نشر قواعد Firestore الجديدة");
+            }
+        };
+
+        async function deletePageFromFirebase(id) {
+            if (!isCurrentUserAdmin || id === DEFAULT_PAGE_ID) return;
+            const p = getEffectivePage(id);
+            if (!p) return;
+            const nProd = productsList.filter(x => pageOf(x) === id).length;
+            const nCol = collectionsList.filter(x => pageOf(x) === id).length;
+            if (nProd || nCol) {
+                showToast(`⚠️ الصفحة فيها ${nProd} منتج و${nCol} مجموعة. انقلهم لصفحة تانية أو احذفهم الأول.`);
+                return;
+            }
+            if (!confirm(`حذف صفحة "${p.name}" نهائياً؟`)) return;
+            try {
+                await deleteDoc(doc(db, "pages", id));
+                deleteUploadedVideoChunks(p.videoRight); deleteUploadedVideoChunks(p.videoLeft);
+                showToast("تم حذف الصفحة");
+            } catch (err) { showToast("⚠️ تعذر حذف الصفحة"); }
         }
 
         onSnapshot(collection(db, "collections"), (snapshot) => {
@@ -2079,6 +2321,7 @@
             collectionsList.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
             document.getElementById('collections-count-badge').textContent = collectionsList.length;
             syncCollectionDropdowns();
+            renderAdminPages();
             renderStoreCollectionTabs();
             renderAdminCollections();
             renderAdminProductsList();
@@ -2093,6 +2336,7 @@
             document.getElementById('products-loading').classList.add('hidden');
             renderStoreCollectionTabs();
             renderStoreProducts();
+            renderAdminPages();
             renderAdminCollections();
             renderAdminProductsList();
             renderAdminOrders();
@@ -2113,14 +2357,17 @@
             return found ? String(found.name || '') : '';
         }
 
-        function syncCollectionDropdowns() {
+        window.syncCollectionDropdowns = function syncCollectionDropdowns() {
             const formSelect = document.getElementById('prod-collection');
             const filterSelect = document.getElementById('admin-filter-collection-select');
             if (formSelect) {
+                const pageSel = document.getElementById('prod-page');
+                const formPage = (pageSel && pageSel.value) || DEFAULT_PAGE_ID;
+                const colsForPage = collectionsList.filter(c => pageOf(c) === formPage);
                 const prevVal = formSelect.value || activeAdminCollectionFilter;
                 formSelect.innerHTML = `<option value="">بدون مجموعة (عام)</option>` +
-                    collectionsList.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-                if (prevVal && collectionsList.some(c => c.id === prevVal)) {
+                    colsForPage.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+                if (prevVal && colsForPage.some(c => c.id === prevVal)) {
                     formSelect.value = prevVal;
                 }
             }
@@ -2137,21 +2384,21 @@
         function renderStoreCollectionTabs() {
             const bar = document.getElementById('store-collections-bar');
             if (!bar) return;
-            if (collectionsList.length === 0) {
+            if (storeCollections().length === 0) {
                 bar.classList.add('hidden');
                 bar.classList.remove('flex');
                 activeStoreCollectionFilter = 'ALL';
                 return;
             }
-            if (activeStoreCollectionFilter !== 'ALL' && !collectionsList.some(c => c.id === activeStoreCollectionFilter)) {
+            if (activeStoreCollectionFilter !== 'ALL' && !storeCollections().some(c => c.id === activeStoreCollectionFilter)) {
                 activeStoreCollectionFilter = 'ALL';
             }
             bar.classList.remove('hidden');
             bar.classList.add('flex');
             const allActive = activeStoreCollectionFilter === 'ALL';
-            let html = `<button data-act="store-col" data-col="ALL" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black border whitespace-nowrap shrink-0 transition-all ${allActive ? 'bg-white text-black border-white shadow-md' : 'bg-brand-card text-zinc-300 border-brand-border hover:border-zinc-600'}">الكل (${productsList.length})</button>`;
-            html += collectionsList.map(c => {
-                const count = productsList.filter(p => p.collectionId === c.id).length;
+            let html = `<button data-act="store-col" data-col="ALL" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black border whitespace-nowrap shrink-0 transition-all ${allActive ? 'bg-white text-black border-white shadow-md' : 'bg-brand-card text-zinc-300 border-brand-border hover:border-zinc-600'}">الكل (${storeProducts().length})</button>`;
+            html += storeCollections().map(c => {
+                const count = storeProducts().filter(p => p.collectionId === c.id).length;
                 const isActive = activeStoreCollectionFilter === c.id;
                 return `<button data-act="store-col" data-col="${esc(c.id)}" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black border whitespace-nowrap shrink-0 transition-all ${isActive ? 'bg-brand-accent text-black border-brand-accent shadow-md' : 'bg-brand-card text-zinc-300 border-brand-border hover:border-zinc-600'}">${esc(c.name)} (${count})</button>`;
             }).join('');
@@ -2167,11 +2414,12 @@
         function renderStoreProducts() {
             const grid = document.getElementById('products-grid');
             const emptyBox = document.getElementById('products-empty');
+            const pageProducts = storeProducts();
             const visibleProducts = activeStoreCollectionFilter === 'ALL'
-                ? productsList
-                : productsList.filter(p => p.collectionId === activeStoreCollectionFilter);
+                ? pageProducts
+                : pageProducts.filter(p => p.collectionId === activeStoreCollectionFilter);
 
-            if (productsList.length === 0) {
+            if (pageProducts.length === 0) {
                 grid.classList.add('hidden');
                 emptyBox.classList.remove('hidden');
                 return;
@@ -2457,10 +2705,10 @@
 
             try {
                 if (editId) {
-                    await updateDoc(doc(db, "collections", editId), { name, description });
+                    await updateDoc(doc(db, "collections", editId), { name, description, pageId: document.getElementById('col-page').value || DEFAULT_PAGE_ID });
                     showToast("تم تعديل اسم المجموعة بنجاح!");
                 } else {
-                    await addDoc(collection(db, "collections"), { name, description, createdAt: serverTimestamp() });
+                    await addDoc(collection(db, "collections"), { name, description, pageId: document.getElementById('col-page').value || DEFAULT_PAGE_ID, createdAt: serverTimestamp() });
                     showToast(`تم إنشاء مجموعة "${name}" بنجاح!`);
                 }
                 resetCollectionForm();
@@ -2476,6 +2724,7 @@
             document.getElementById('edit-collection-id').value = col.id;
             document.getElementById('col-name').value = col.name || '';
             document.getElementById('col-desc').value = col.description || '';
+            document.getElementById('col-page').value = pageOf(col);
             document.getElementById('collection-form-title').innerHTML = `<i data-lucide="edit-3" class="w-5 h-5 text-amber-400"></i><span>تعديل المجموعة: ${esc(col.name)}</span>`;
             document.getElementById('save-col-btn-text').textContent = 'تحديث';
             document.getElementById('cancel-col-edit-btn').classList.remove('hidden');
@@ -2484,6 +2733,7 @@
 
         window.resetCollectionForm = function () {
             document.getElementById('admin-collection-form').reset();
+            document.getElementById('col-page').value = activeAdminPageFilter || DEFAULT_PAGE_ID;
             document.getElementById('edit-collection-id').value = '';
             document.getElementById('collection-form-title').innerHTML = `<i data-lucide="folder-plus" class="w-5 h-5 text-brand-accent"></i><span>إنشاء مجموعة جديدة (مثل: جواكيت بامب، جواكيت جلد، هوديز...)</span>`;
             document.getElementById('save-col-btn-text').textContent = 'إنشاء';
@@ -2502,11 +2752,19 @@
             }
         }
 
+        function selectCollectionInForm(colId) {
+            const col = collectionsList.find(c => c.id === colId);
+            const pageSel = document.getElementById('prod-page');
+            if (col && pageSel) pageSel.value = pageOf(col);
+            syncCollectionDropdowns();
+            const formSelect = document.getElementById('prod-collection');
+            if (formSelect) formSelect.value = colId;
+        }
+
         function enterCollection(colId) {
             setAdminCollectionFilter(colId);
             switchAdminTab('products');
-            const formSelect = document.getElementById('prod-collection');
-            if (formSelect) formSelect.value = colId;
+            selectCollectionInForm(colId);
         }
 
         window.setAdminCollectionFilter = function (colId) {
@@ -2522,10 +2780,7 @@
                 banner.classList.remove('hidden');
                 title.textContent = colName;
                 heading.textContent = `منتجات مجموعة "${colName}":`;
-                const formSelect = document.getElementById('prod-collection');
-                if (formSelect && !document.getElementById('edit-product-id').value) {
-                    formSelect.value = activeAdminCollectionFilter;
-                }
+                if (!document.getElementById('edit-product-id').value) selectCollectionInForm(activeAdminCollectionFilter);
             } else {
                 banner.classList.add('hidden');
                 heading.textContent = 'المنتجات المنشورة حالياً (تحكم سريع في عداد الدفعة):';
@@ -2595,6 +2850,7 @@
             colorsArr.forEach(c => { if ((formColorImages[c] || []).length) colorImagesOut[c] = formColorImages[c]; });
 
             const productData = {
+                pageId: document.getElementById('prod-page').value || DEFAULT_PAGE_ID,
                 collectionId: document.getElementById('prod-collection').value || '',
                 name: document.getElementById('prod-name').value.trim(),
                 category: document.getElementById('prod-category').value.trim(),
@@ -2651,6 +2907,8 @@
             if (!prod) return;
 
             document.getElementById('edit-product-id').value = prod.id;
+            document.getElementById('prod-page').value = pageOf(prod);
+            syncCollectionDropdowns();
             document.getElementById('prod-collection').value = prod.collectionId || '';
             document.getElementById('prod-name').value = prod.name || '';
             document.getElementById('prod-category').value = prod.category || '';
@@ -2677,6 +2935,8 @@
         window.resetProductForm = function () {
             document.getElementById('admin-product-form').reset();
             document.getElementById('edit-product-id').value = '';
+            document.getElementById('prod-page').value = activeAdminPageFilter || (activeAdminCollectionFilter ? pageOf(collectionsList.find(c => c.id === activeAdminCollectionFilter)) : DEFAULT_PAGE_ID);
+            syncCollectionDropdowns();
             document.getElementById('prod-collection').value = activeAdminCollectionFilter || '';
             formProductImages = [];
             renderFormImagesGallery();
@@ -2756,21 +3016,9 @@
                 logoUrl: safeLogoUrl(document.getElementById('set-logo-url').value),
                 governorateRates
             };
-            for (const [field, inputId, label] of [['heroVideoRight', 'set-hero-video-right', 'اليمين'], ['heroVideoLeft', 'set-hero-video-left', 'الشمال']]) {
-                const raw = document.getElementById(inputId).value.trim();
-                if (raw && !parseVideoUrl(raw)) {
-                    showToast(`⚠️ رابط فيديو ${label} مش مدعوم. استخدم رابط يوتيوب أو ملف mp4/webm مباشر (https) أو درايف.`);
-                    return;
-                }
-                updated[field] = raw;
-            }
-            const oldVideos = [storeSettings.heroVideoRight, storeSettings.heroVideoLeft];
+
             try {
                 await setDoc(doc(db, "settings", "store"), updated, { merge: true });
-                // مسح أجزاء الفيديو القديم لو اتبدّل أو اتمسح
-                [['heroVideoRight', oldVideos[0]], ['heroVideoLeft', oldVideos[1]]].forEach(([f, old]) => {
-                    if (old && old !== updated[f]) deleteUploadedVideoChunks(old);
-                });
                 showToast("تم حفظ إعدادات المتجر وتسعيرة المحافظات بنجاح!");
             } catch (err) {
                 showToast("⚠️ تعذر حفظ الإعدادات");
@@ -2781,9 +3029,9 @@
             const container = document.getElementById('admin-products-list');
             if (!container) return;
 
-            const filtered = activeAdminCollectionFilter
-                ? productsList.filter(p => p.collectionId === activeAdminCollectionFilter)
-                : productsList;
+            const filtered = productsList
+                .filter(p => !activeAdminCollectionFilter || p.collectionId === activeAdminCollectionFilter)
+                .filter(p => !activeAdminPageFilter || pageOf(p) === activeAdminPageFilter);
 
             if (filtered.length === 0) {
                 container.innerHTML = `<p class="text-xs text-zinc-500 bg-black p-4 rounded-xl border border-brand-border">لا توجد منتجات منشورة هنا بعد. استخدم الفورم بالأعلى لإضافة منتج.</p>`;
@@ -3155,12 +3403,15 @@
             badge.textContent = newCount;
             badge.classList.toggle('hidden', newCount === 0);
 
-            if (ordersList.length === 0) {
-                container.innerHTML = `<p class="text-xs text-zinc-500 bg-black p-4 rounded-xl border border-brand-border">لا توجد طلبات حتى الآن.</p>`;
+            const shownOrders = activeAdminOrdersPage === 'ALL'
+                ? ordersList
+                : ordersList.filter(o => orderPageIds(o).has(activeAdminOrdersPage));
+            if (shownOrders.length === 0) {
+                container.innerHTML = `<p class="text-xs text-zinc-500 bg-black p-4 rounded-xl border border-brand-border">لا توجد طلبات ${ordersList.length ? 'في الصفحة دي' : 'حتى الآن'}.</p>`;
                 return;
             }
 
-            container.innerHTML = ordersList.map(o => {
+            container.innerHTML = shownOrders.map(o => {
                 const st = STATUS_LABELS[o.status] || STATUS_LABELS.new;
                 const items = Array.isArray(o.items) ? o.items : [];
                 let subtotal = 0, unknown = false;
@@ -4239,7 +4490,7 @@
         };
 
         function switchAdminTab(tab) {
-            ['orders', 'reports', 'promos', 'records', 'returns', 'collections', 'products', 'traffic', 'settings'].forEach(t => {
+            ['orders', 'reports', 'promos', 'records', 'returns', 'collections', 'products', 'pages', 'traffic', 'settings'].forEach(t => {
                 const panel = document.getElementById(`admin-panel-${t}`);
                 const tabBtn = document.getElementById(`admin-tab-${t}`);
                 if (panel) panel.classList.toggle('hidden', t !== tab);
@@ -4410,6 +4661,9 @@
                 case 'pd-size': selectedSizes[id] = el.dataset.size; renderProductDetailModal(id); renderStoreProducts(); break;
                 case 'pd-color': selectedColors[id] = el.dataset.color; activeDetailImageIndex = 0; renderProductDetailModal(id); renderStoreProducts(); break;
                 case 'hero-video-mute': { const v = el.parentElement.querySelector('video'); if (v) { v.muted = !v.muted; el.textContent = v.muted ? '🔇' : '🔊'; if (!v.muted) v.play().catch(() => {}); } break; }
+                case 'go-page': e.preventDefault(); goToPage(id); break;
+                case 'edit-page': editPageInForm(id); break;
+                case 'delete-page': deletePageFromFirebase(id); break;
                 case 'card-color': selectedColors[id] = el.dataset.color; renderStoreProducts(); break;
                 case 'open-detail': openProductDetail(id); break;
                 case 'add': addToCart(id); break;
