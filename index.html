@@ -40,6 +40,17 @@
     </script>
 
     <style>
+        #admin-dashboard-modal[data-stock="0"] [data-act="batch"] { display: none !important; }
+        #admin-dashboard-modal[data-pm-products="view"] [data-act="edit-product"],
+        #admin-dashboard-modal[data-pm-products="view"] [data-act="delete-product"],
+        #admin-dashboard-modal[data-pm-collections="view"] [data-act="edit-col"],
+        #admin-dashboard-modal[data-pm-collections="view"] [data-act="delete-col"],
+        #admin-dashboard-modal[data-pm-pages="view"] [data-act="edit-page"],
+        #admin-dashboard-modal[data-pm-promos="view"] [data-act^="promo-"],
+        #admin-dashboard-modal[data-pm-promos="view"] #admin-panel-promos form,
+        #admin-dashboard-modal[data-pm-records="view"] [data-act="record-delete"],
+        #admin-dashboard-modal[data-pm-records="view"] [onclick^="purgeExpired"],
+        #admin-dashboard-modal[data-pm-returns="view"] [data-act^="ret-"] { display: none !important; }
         html, body {
             max-width: 100%;
             overflow-x: hidden;
@@ -963,7 +974,7 @@
                             <i data-lucide="user-plus" class="w-5 h-5 text-brand-accent"></i>
                             <span>إضافة أدمن</span>
                         </h4>
-                        <p class="text-[11px] text-zinc-400 leading-relaxed">الأدمن بيدخل بنفس الإيميل ده (بحساب جوجل أو إيميل مفعّل). بيشوف لوحة الصفحات اللي تختارها له بس، وأي إضافة أو تعديل أو حذف منه بيتبعت لك للموافقة. بيقدر يدير الطلبات والمتبقي من القطع بدون موافقة، لكن إلغاء الطلب وحذفه ليك أنت بس.</p>
+                        <p class="text-[11px] text-zinc-400 leading-relaxed">الأدمن بيدخل بنفس الإيميل ده (بحساب جوجل أو إيميل مفعّل). بيشوف لوحة الصفحات اللي تختارها له بس، وأي إضافة أو تعديل أو حذف منه بيتبعت لك للموافقة. حدد له صلاحيات كل تبويب من القايمة اللي تحت. الإعدادات وإدارة الأدمنز ليك أنت بس.</p>
                         <form id="admin-admins-form" onsubmit="saveAdminToFirebase(event)" class="space-y-3">
                             <input type="hidden" id="adm-edit-email">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -979,6 +990,10 @@
                             <div>
                                 <label class="block text-xs font-bold text-zinc-400 mb-1.5">الصفحات اللي يديرها *</label>
                                 <div id="adm-pages-box" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-zinc-400 mb-1.5">الصلاحيات (كلها على صفحاته بس، والزيارات إحصائية للموقع كله)</label>
+                                <div id="adm-perms-box" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
                             </div>
                             <div class="flex gap-2">
                                 <button type="submit" class="py-2.5 px-6 rounded-xl bg-brand-accent hover:bg-sky-300 text-black font-black text-sm"><span id="adm-save-text">إضافة الأدمن</span></button>
@@ -1451,7 +1466,51 @@
         let resubmitRequestId = '';
         const ALL_ADMIN_TABS = ['orders', 'reports', 'promos', 'records', 'returns', 'collections', 'products', 'pages', 'requests', 'admins', 'traffic', 'settings'];
         const NON_MAIN_TABS = ['orders', 'collections', 'products', 'pages', 'requests'];
+        // صلاحيات الأدمن العادي لكل تبويب (الأدمن الرئيسي دايماً كامل)
+        const PERM_LEVELS = {
+            orders: ['hidden', 'view', 'manage', 'full'],
+            collections: ['hidden', 'view', 'request'],
+            products: ['hidden', 'view', 'request'],
+            pages: ['hidden', 'view', 'request'],
+            reports: ['hidden', 'view'],
+            records: ['hidden', 'view', 'full'],
+            returns: ['hidden', 'view', 'full'],
+            promos: ['hidden', 'view', 'full'],
+            traffic: ['hidden', 'view']
+        };
+        const PERM_DEFAULTS = { orders: 'manage', collections: 'request', products: 'request', pages: 'request', reports: 'hidden', records: 'hidden', returns: 'hidden', promos: 'hidden', traffic: 'hidden' };
+        const PERM_TAB_LABELS = { orders: 'الطلبات', collections: 'المجموعات', products: 'المنتجات والدفعات', pages: 'الصفحات', reports: 'تقارير المبيعات', records: 'سجل العملاء', returns: 'المرتجعات والإلغاء', promos: 'أكواد الخصم', traffic: 'الزيارات' };
+        const PERM_LEVEL_LABELS = {
+            orders: { hidden: 'مخفي', view: 'عرض فقط', manage: 'تأكيد وتسليم', full: 'تحكم كامل (+ إلغاء وحذف)' },
+            collections: { hidden: 'مخفي', view: 'عرض فقط', request: 'تعديل بموافقتي' },
+            products: { hidden: 'مخفي', view: 'عرض فقط', request: 'تعديل بموافقتي + أزرار المتبقي' },
+            pages: { hidden: 'مخفي', view: 'عرض فقط', request: 'تعديل بموافقتي' },
+            reports: { hidden: 'مخفي', view: 'عرض' },
+            records: { hidden: 'مخفي', view: 'عرض فقط', full: 'تحكم كامل (حذف وتنظيف)' },
+            returns: { hidden: 'مخفي', view: 'عرض فقط', full: 'تحكم كامل' },
+            promos: { hidden: 'مخفي', view: 'عرض فقط', full: 'تحكم كامل' },
+            traffic: { hidden: 'مخفي', view: 'عرض' }
+        };
+        let currentAdminPerms = {};
         const isMainAdmin = () => isCurrentUserAdmin && currentAdminRole === 'main';
+        const permOf = (t) => isMainAdmin() ? 'full' : (PERM_LEVELS[t] ? (currentAdminPerms[t] || PERM_DEFAULTS[t]) : 'full');
+        const hasPerm = (t, ...lv) => isMainAdmin() || (isCurrentUserAdmin && lv.includes(permOf(t)));
+        const tabAllowed = (t) => {
+            if (!isCurrentUserAdmin) return false;
+            if (isMainAdmin()) return true;
+            if (t === 'requests') return true;
+            if (!PERM_LEVELS[t]) return false;
+            return permOf(t) !== 'hidden';
+        };
+        const canAdjustStock = () => hasPerm('products', 'request') || hasPerm('orders', 'manage', 'full') || hasPerm('returns', 'full');
+        function sanitizePerms(raw) {
+            const out = {};
+            Object.keys(PERM_LEVELS).forEach(t => {
+                const v = raw && raw[t];
+                out[t] = PERM_LEVELS[t].includes(v) ? v : PERM_DEFAULTS[t];
+            });
+            return out;
+        }
         const canManagePage = (pid) => isMainAdmin() || (isCurrentUserAdmin && currentAdminPages.includes(pid));
         let ordersUnsub = null;
         let recordsUnsub = null;
@@ -1677,7 +1736,8 @@
                 return {
                     exists: snap.exists(),
                     role: d.role === 'admin' ? 'admin' : 'main',
-                    pages: Array.isArray(d.pages) ? d.pages.filter(x => typeof x === 'string').slice(0, 30) : []
+                    pages: Array.isArray(d.pages) ? d.pages.filter(x => typeof x === 'string').slice(0, 30) : [],
+                    perms: sanitizePerms(d.perms && typeof d.perms === 'object' ? d.perms : {})
                 };
             } catch (e) {
                 return { exists: false };
@@ -1706,6 +1766,7 @@
             isCurrentUserAdmin = adminCheck.exists && currentUser.emailVerified === true;
             currentAdminRole = adminCheck.role || 'main';
             currentAdminPages = adminCheck.pages || [];
+            currentAdminPerms = adminCheck.perms || {};
 
             if (adminCheck.exists && !currentUser.emailVerified) {
                 showToast("⚠️ فعّل إيميلك من اللينك اللي وصلك عشان تفتح لوحة الإدارة");
@@ -2263,9 +2324,13 @@
             }
         }
 
-        function orderPageIds(o) {
+        function scopedBy(list) {
+            return isMainAdmin() ? list : list.filter(x => [...itemsPageIds(x.items)].some(pid => canManagePage(pid)));
+        }
+        function orderPageIds(o) { return itemsPageIds(o.items); }
+        function itemsPageIds(items) {
             const set = new Set();
-            (Array.isArray(o.items) ? o.items : []).forEach(it => {
+            (Array.isArray(items) ? items : []).forEach(it => {
                 const pr = productsList.find(p => p.id === it.productId);
                 set.add(pr ? pageOf(pr) : DEFAULT_PAGE_ID);
             });
@@ -2302,6 +2367,8 @@
         async function submitChangeRequest({ type, pageId, targetId = '', targetName = '', summary = '', payload = {} }) {
             if (!isCurrentUserAdmin || !currentUser) return false;
             if (!canManagePage(pageId)) { showToast("⚠️ مش مسؤول عن الصفحة دي"); return false; }
+            const reqTab = /^product_/.test(type) ? 'products' : (/^collection_/.test(type) ? 'collections' : 'pages');
+            if (!isMainAdmin() && permOf(reqTab) !== 'request') { showToast("⚠️ صلاحيتك في التبويب ده عرض فقط"); return false; }
             try {
                 if (resubmitRequestId) {
                     await updateDoc(doc(db, "change_requests", resubmitRequestId), {
@@ -2614,6 +2681,8 @@
                 pagesBox.dataset.sig = JSON.stringify(pages.map(p => [p.id, p.name]));
             }
             if (!isMainAdmin()) { box.innerHTML = ''; return; }
+            const pbox = document.getElementById('adm-perms-box');
+            if (pbox && !pbox.children.length) renderPermsBox({});
             const me = currentUser ? currentUser.email.toLowerCase() : '';
             box.innerHTML = adminsList.map(a => {
                 const isMainRole = a.role !== 'admin';
@@ -2624,6 +2693,7 @@
                     <div class="min-w-0 space-y-1.5">
                         <div class="font-black text-sm text-white" dir="ltr" style="text-align:right">${id}${a.name ? ` <span class="text-zinc-400 font-bold text-xs">(${esc(a.name)})</span>` : ''}${a.id === me ? ' <span class="text-[10px] text-emerald-400">أنت</span>' : ''}</div>
                         <div class="flex flex-wrap gap-1.5">${chips}</div>
+                        ${isMainRole ? '' : `<div class="text-[10px] text-zinc-500 leading-relaxed">${(() => { const pv = sanitizePerms(a.perms || {}); return Object.keys(PERM_LEVELS).filter(t => pv[t] !== 'hidden').map(t => `${PERM_TAB_LABELS[t]}: ${PERM_LEVEL_LABELS[t][pv[t]]}`).join(' • '); })()}</div>`}
                     </div>
                     <div class="flex items-center gap-1.5">
                         ${(!isMainRole && a.id !== me) ? `<button data-act="admin-edit" data-id="${id}" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sky-400" title="تعديل"><i data-lucide="edit-2" class="w-4 h-4"></i></button>` : ''}
@@ -2634,8 +2704,21 @@
             lucide.createIcons();
         }
 
+        function renderPermsBox(vals) {
+            const box = document.getElementById('adm-perms-box');
+            if (!box) return;
+            const v = sanitizePerms(vals || {});
+            box.innerHTML = Object.keys(PERM_LEVELS).map(t => `<label class="flex items-center justify-between gap-2 bg-black border border-brand-border rounded-xl px-3 py-2 text-xs font-bold text-zinc-200"><span>${PERM_TAB_LABELS[t]}</span><select data-perm="${t}" class="bg-zinc-900 border border-brand-border rounded-lg px-2 py-1 text-[11px] text-white outline-none">${PERM_LEVELS[t].map(l => `<option value="${l}" ${v[t] === l ? 'selected' : ''}>${PERM_LEVEL_LABELS[t][l]}</option>`).join('')}</select></label>`).join('');
+        }
+        function readPermsBox() {
+            const o = {};
+            document.querySelectorAll('#adm-perms-box select[data-perm]').forEach(sel => { o[sel.dataset.perm] = sel.value; });
+            return sanitizePerms(o);
+        }
+
         window.resetAdminForm = function () {
             document.getElementById('admin-admins-form').reset();
+            renderPermsBox({});
             document.getElementById('adm-edit-email').value = '';
             document.getElementById('adm-email').readOnly = false;
             document.querySelectorAll('#adm-pages-box input').forEach(i => i.checked = false);
@@ -2652,6 +2735,7 @@
             document.getElementById('adm-name').value = a.name || '';
             const set = new Set(a.pages || []);
             document.querySelectorAll('#adm-pages-box input').forEach(i => i.checked = set.has(i.value));
+            renderPermsBox(a.perms || {});
             document.getElementById('adm-save-text').textContent = 'حفظ التعديلات';
             document.getElementById('adm-cancel-btn').classList.remove('hidden');
             document.getElementById('admin-admins-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2669,7 +2753,7 @@
             if (existing && !editing) { showToast("⚠️ الإيميل ده مضاف بالفعل. اضغط تعديل من القايمة."); return; }
             const pages = [...document.querySelectorAll('#adm-pages-box input:checked')].map(i => i.value);
             if (!pages.length) { showToast("⚠️ اختار صفحة واحدة على الأقل"); return; }
-            const data = { role: 'admin', pages, name: document.getElementById('adm-name').value.trim().slice(0, 60), addedBy: currentUser.email.toLowerCase() };
+            const data = { role: 'admin', pages, perms: readPermsBox(), name: document.getElementById('adm-name').value.trim().slice(0, 60), addedBy: currentUser.email.toLowerCase() };
             if (!existing) data.createdAt = serverTimestamp();
             try {
                 await setDoc(doc(db, "admins", email), data, { merge: true });
@@ -2695,7 +2779,7 @@
 
         function applyAdminRoleUI() {
             const main = isMainAdmin();
-            const allowed = main ? ALL_ADMIN_TABS : NON_MAIN_TABS;
+            const allowed = ALL_ADMIN_TABS.filter(tabAllowed);
             ALL_ADMIN_TABS.forEach(t => {
                 const b = document.getElementById(`admin-tab-${t}`);
                 if (b) b.classList.toggle('hidden', !allowed.includes(t));
@@ -2722,7 +2806,35 @@
             renderAdminRequests();
             renderAdminsTab();
             const visibleTab = ALL_ADMIN_TABS.find(t => { const pn = document.getElementById(`admin-panel-${t}`); return pn && !pn.classList.contains('hidden'); });
-            if (!visibleTab || !allowed.includes(visibleTab)) switchAdminTab('orders');
+            if (!visibleTab || !allowed.includes(visibleTab)) switchAdminTab(allowed.includes('orders') ? 'orders' : (allowed[0] || 'requests'));
+            applyPermFlags();
+        }
+
+        // أعلام العرض حسب الصلاحيات (الإخفاء الشكلي، والحماية الفعلية في القواعد وفي دوال التنفيذ)
+        function applyPermFlags() {
+            const modal = document.getElementById('admin-dashboard-modal');
+            if (!modal) return;
+            Object.keys(PERM_LEVELS).forEach(t => { modal.dataset['pm' + t.charAt(0).toUpperCase() + t.slice(1)] = permOf(t); });
+            modal.dataset.stock = canAdjustStock() ? '1' : '0';
+            const viewNote = (formId, tab) => {
+                const f = document.getElementById(formId);
+                if (!f) return;
+                const ro = !isMainAdmin() && permOf(tab) === 'view';
+                f.classList.toggle('hidden', ro);
+                let n = document.getElementById('perm-note-' + tab);
+                if (ro && !n) {
+                    n = document.createElement('p');
+                    n.id = 'perm-note-' + tab;
+                    n.className = 'text-xs text-zinc-400 bg-black p-3 rounded-xl border border-brand-border';
+                    n.textContent = 'صلاحيتك في التبويب ده: عرض فقط.';
+                    f.parentElement.insertBefore(n, f);
+                }
+                if (n) n.classList.toggle('hidden', !ro);
+            };
+            viewNote('admin-collection-form', 'collections');
+            viewNote('admin-product-form', 'products');
+            const pc = document.getElementById('page-form-card');
+            if (pc && !isMainAdmin() && permOf('pages') === 'view') pc.classList.add('hidden');
         }
 
         function defaultAdminPage() {
@@ -3461,7 +3573,7 @@
         };
 
         async function adjustBatchCount(id, delta) {
-            if (!isCurrentUserAdmin) return;
+            if (!canAdjustStock()) { showToast("⚠️ مش مسموح لك بتعديل المتبقي"); return; }
             const prod = productsList.find(p => p.id === id);
             if (!prod) return;
             const max = Math.max(1, num(prod.batchTotal, 12));
@@ -3661,7 +3773,7 @@
         // ---------------------------------------------------------------
         window.savePromoCode = async function (e) {
             e.preventDefault();
-            if (!isCurrentUserAdmin) return;
+            if (!hasPerm('promos', 'full')) return;
             const code = document.getElementById('promo-code-input').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
             const type = document.getElementById('promo-type-input').value;
             const value = Math.max(1, num(document.getElementById('promo-value-input').value));
@@ -3685,7 +3797,7 @@
         };
 
         async function togglePromoCodeActive(codeId, currentState) {
-            if (!isCurrentUserAdmin) return;
+            if (!hasPerm('promos', 'full')) return;
             try {
                 await updateDoc(doc(db, "promo_codes", codeId), { active: !currentState });
                 showToast(!currentState ? "تم تفعيل الكود" : "تم إيقاف الكود مؤقتاً");
@@ -3695,7 +3807,7 @@
         }
 
         async function deletePromoCode(codeId) {
-            if (!isCurrentUserAdmin) return;
+            if (!hasPerm('promos', 'full')) return;
             try {
                 await deleteDoc(doc(db, "promo_codes", codeId));
                 showToast("تم حذف كود الخصم");
@@ -3740,8 +3852,8 @@
             const sizesBox = document.getElementById('reports-top-sizes');
             if (!kpiBox || !govsBox || !sizesBox) return;
 
-            const validOrders = ordersList.filter(o => o.status === 'confirmed' || o.status === 'delivered');
-            const deliveredCount = ordersList.filter(o => o.status === 'delivered').length;
+            const validOrders = scopedBy(ordersList).filter(o => o.status === 'confirmed' || o.status === 'delivered');
+            const deliveredCount = scopedBy(ordersList).filter(o => o.status === 'delivered').length;
             let totalRevenue = 0;
             let totalPiecesSold = 0;
             const govCounts = {};
@@ -3919,13 +4031,12 @@
                     customerRecordsList = [];
                     snap.forEach(d => customerRecordsList.push({ id: d.id, ...d.data() }));
                     const badge = document.getElementById('records-count-badge');
-                    if (badge) badge.textContent = customerRecordsList.length;
+                    if (badge) badge.textContent = scopedBy(customerRecordsList).length;
                     renderAdminCustomerRecords();
                 }, (err) => console.warn("customer_records listener:", err.code || err.message));
             }
             startRequestsListener();
-            if (!isMainAdmin()) return;
-            if (!adminsUnsub) {
+            if (isMainAdmin() && !adminsUnsub) {
                 adminsUnsub = onSnapshot(collection(db, "admins"), (snapshot) => {
                     adminsList = [];
                     snapshot.forEach((d) => adminsList.push({ id: d.id, ...d.data() }));
@@ -3933,7 +4044,7 @@
                     renderAdminRequests();
                 }, (err) => console.warn("admins listener:", err.code || err.message));
             }
-            if (!promoUnsub) {
+            if (tabAllowed('promos') && !promoUnsub) {
                 promoUnsub = onSnapshot(collection(db, "promo_codes"), (snapshot) => {
                     promoCodesList = [];
                     snapshot.forEach((d) => promoCodesList.push({ id: d.id, ...d.data() }));
@@ -3944,8 +4055,8 @@
                     updateCartTotals();
                 }, (err) => console.warn("promo_codes listener:", err.code || err.message));
             }
-            startTrafficListeners();
-            if (!returnsUnsub) {
+            if (tabAllowed('traffic')) startTrafficListeners();
+            if (tabAllowed('returns') && !returnsUnsub) {
                 const retQ = query(collection(db, "return_requests"), orderBy("createdAt", "desc"), limit(100));
                 returnsUnsub = onSnapshot(retQ, (snap) => {
                     returnRequestsList = [];
@@ -4009,6 +4120,7 @@
             }
 
             container.innerHTML = shownOrders.map(o => {
+                const canMg = hasPerm('orders', 'manage', 'full'), canFull = hasPerm('orders', 'full');
                 const st = STATUS_LABELS[o.status] || STATUS_LABELS.new;
                 const items = Array.isArray(o.items) ? o.items : [];
                 let subtotal = 0, unknown = false;
@@ -4051,10 +4163,10 @@
                     <div class="flex flex-wrap gap-2 pt-1">
                         <a href="https://wa.me/${toIntlPhone(o.phone)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold">واتساب العميل</a>
                         <button data-act="print-waybill" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-white text-xs font-bold">🖨️ طباعة بوليصة</button>
-                        ${o.status === 'new' ? `<button data-act="order-status" data-id="${id}" data-status="confirmed" class="px-3 py-1.5 rounded-xl bg-brand-accent hover:bg-sky-300 text-black text-xs font-black">تأكيد الطلب</button>` : ''}
-                        ${o.status !== 'delivered' && o.status !== 'cancelled' ? `<button data-act="order-status" data-id="${id}" data-status="delivered" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black">تم التسليم للعميل ✅</button>` : ''}
-                        ${(isMainAdmin() && o.status !== 'cancelled') ? `<button data-act="order-status" data-id="${id}" data-status="cancelled" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-xs font-bold">إلغاء / لم يُستلم</button>` : ''}
-                        ${isMainAdmin() ? `<button data-act="order-delete" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-red-950/60 hover:bg-red-900 text-red-300 text-xs font-bold">حذف</button>` : ''}
+                        ${(canMg && o.status === 'new') ? `<button data-act="order-status" data-id="${id}" data-status="confirmed" class="px-3 py-1.5 rounded-xl bg-brand-accent hover:bg-sky-300 text-black text-xs font-black">تأكيد الطلب</button>` : ''}
+                        ${(canMg && o.status !== 'delivered' && o.status !== 'cancelled') ? `<button data-act="order-status" data-id="${id}" data-status="delivered" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black">تم التسليم للعميل ✅</button>` : ''}
+                        ${(canFull && o.status !== 'cancelled') ? `<button data-act="order-status" data-id="${id}" data-status="cancelled" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-xs font-bold">إلغاء / لم يُستلم</button>` : ''}
+                        ${canFull ? `<button data-act="order-delete" data-id="${id}" class="px-3 py-1.5 rounded-xl bg-red-950/60 hover:bg-red-900 text-red-300 text-xs font-bold">حذف</button>` : ''}
                     </div>
                 </div>`;
             }).join('');
@@ -4226,6 +4338,7 @@
 
         async function setOrderStatus(orderId, newStatus) {
             if (!isCurrentUserAdmin) return false;
+            if (!hasPerm('orders', 'manage', 'full') || (newStatus === 'cancelled' && !hasPerm('orders', 'full'))) { showToast("⚠️ مش مسموح لك بالإجراء ده"); return false; }
             const order = ordersList.find(o => o.id === orderId);
             if (!order || order.status === newStatus) return false;
 
@@ -4287,7 +4400,7 @@
         }
 
         async function deleteOrder(orderId) {
-            if (!isCurrentUserAdmin) return;
+            if (!hasPerm('orders', 'full')) { showToast("⚠️ مش مسموح لك بحذف الطلبات"); return; }
             try {
                 await deleteDoc(doc(db, "orders", orderId));
                 showToast("تم حذف الطلب");
@@ -4315,10 +4428,10 @@
             if (!container) return;
             const term = (document.getElementById('admin-records-search')?.value || '').trim().toLowerCase();
             const filtered = term
-                ? customerRecordsList.filter(r =>
+                ? scopedBy(customerRecordsList).filter(r =>
                     String(r.name || '').toLowerCase().includes(term) ||
                     String(r.phone || '').includes(term))
-                : customerRecordsList;
+                : scopedBy(customerRecordsList);
 
             if (filtered.length === 0) {
                 container.innerHTML = `<p class="text-xs text-zinc-500 bg-black p-4 rounded-xl border border-brand-border">لا توجد سجلات عملاء مطابقة حالياً.</p>`;
@@ -4358,7 +4471,7 @@
         };
 
         window.purgeExpiredCustomerRecords = async function () {
-            if (!isCurrentUserAdmin) return;
+            if (!hasPerm('records', 'full')) return;
             const expired = customerRecordsList.filter(r => r.deliveryStatus === 'delivered' && getRecordDaysLeft(r) === 0);
             if (expired.length === 0) {
                 showToast("لا توجد سجلات منتهية الصلاحية حالياً");
@@ -4388,18 +4501,19 @@
             const badge = document.getElementById('returns-new-badge');
             if (!container) return;
 
-            const pendingCount = returnRequestsList.filter(r => r.status === 'pending').length;
+            const retList = scopedBy(returnRequestsList);
+            const pendingCount = retList.filter(r => r.status === 'pending').length;
             if (badge) {
                 badge.textContent = pendingCount;
                 badge.classList.toggle('hidden', pendingCount === 0);
             }
 
-            if (returnRequestsList.length === 0) {
+            if (retList.length === 0) {
                 container.innerHTML = `<p class="text-xs text-zinc-500 bg-black p-4 rounded-xl border border-brand-border">لا توجد طلبات استبدال أو مرتجعات حتى الآن.</p>`;
                 return;
             }
 
-            container.innerHTML = returnRequestsList.map(r => {
+            container.innerHTML = retList.map(r => {
                 const dateStr = r.createdAt && r.createdAt.toDate ? r.createdAt.toDate().toLocaleString('ar-EG') : '';
                 const stMap = {
                     pending: { t: 'قيد المراجعة', c: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
@@ -4440,7 +4554,7 @@
         }
 
         async function handleCancelRequestApprove(retId) {
-            if (!isCurrentUserAdmin) return;
+            if (!hasPerm('returns', 'full')) return;
             const req = returnRequestsList.find(r => r.id === retId);
             if (!req || req.status !== 'pending') return;
             const order = ordersList.find(o => o.id === req.orderId);
@@ -4460,7 +4574,7 @@
         }
 
         async function handleReturnRestock(retId) {
-            if (!isCurrentUserAdmin) return;
+            if (!hasPerm('returns', 'full')) return;
             const req = returnRequestsList.find(r => r.id === retId);
             if (!req || req.status === 'restocked') return;
 
@@ -5087,8 +5201,8 @@
         };
 
         function switchAdminTab(tab) {
-            const allowed = isMainAdmin() ? ALL_ADMIN_TABS : NON_MAIN_TABS;
-            if (!allowed.includes(tab)) tab = 'orders';
+            const allowed = ALL_ADMIN_TABS.filter(tabAllowed);
+            if (!allowed.includes(tab)) tab = allowed.includes('orders') ? 'orders' : (allowed[0] || 'requests');
             ALL_ADMIN_TABS.forEach(t => {
                 const panel = document.getElementById(`admin-panel-${t}`);
                 const tabBtn = document.getElementById(`admin-tab-${t}`);
@@ -5286,16 +5400,16 @@
                 case 'print-waybill': printOrderWaybill(id); break;
                 case 'promo-toggle': togglePromoCodeActive(id, el.dataset.active === '1'); break;
                 case 'promo-delete': deletePromoCode(id); break;
-                case 'record-delete': if (isCurrentUserAdmin) deleteDoc(doc(db, "customer_records", id)); break;
+                case 'record-delete': if (hasPerm('records', 'full')) deleteDoc(doc(db, "customer_records", id)); break;
                 case 'open-ret-form': openReturnFormForRecord(JSON.parse(el.dataset.rec)); break;
                 case 'cart-view': setCartView(el.dataset.view); break;
                 case 'my-orders-refresh': loadMyOrders(); break;
                 case 'my-order-act': toggleCart(); openReturnModal(); openReturnFormForRecord(JSON.parse(el.dataset.rec), el.dataset.mode === 'cancel' ? 'cancel' : 'return'); break;
                 case 'open-cancel-form': openReturnFormForRecord(JSON.parse(el.dataset.rec), 'cancel'); break;
                 case 'ret-cancel-approve': handleCancelRequestApprove(id); break;
-                case 'ret-status': if (isCurrentUserAdmin) updateDoc(doc(db, "return_requests", id), { status: el.dataset.status }); break;
+                case 'ret-status': if (hasPerm('returns', 'full')) updateDoc(doc(db, "return_requests", id), { status: el.dataset.status }); break;
                 case 'ret-restock': handleReturnRestock(id); break;
-                case 'ret-delete': if (isCurrentUserAdmin) deleteDoc(doc(db, "return_requests", id)); break;
+                case 'ret-delete': if (hasPerm('returns', 'full')) deleteDoc(doc(db, "return_requests", id)); break;
                 case 'admin-tab': switchAdminTab(el.dataset.tab); break;
             }
         });
