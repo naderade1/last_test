@@ -82,6 +82,16 @@
         @keyframes pulse-glow { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
         .animate-pulse-slow { animation: pulse-glow 2.5s infinite; }
 
+        /* ====== زرار السلة العايم ====== */
+        #floating-cart { left: 16px; bottom: max(20px, env(safe-area-inset-bottom)); background: #0A0A0A; color: #fff; box-shadow: 0 14px 30px -10px rgba(10,10,10,.65), 0 0 0 1px rgba(255,255,255,.08) inset; transform: translateY(140%) scale(.85); opacity: 0; pointer-events: none; transition: transform .6s cubic-bezier(.34,1.56,.64,1), opacity .35s ease, background-color .2s ease; }
+        #floating-cart.show { transform: translateY(0) scale(1); opacity: 1; pointer-events: auto; }
+        #floating-cart.show:hover { background: #1B2F5B; transform: translateY(-3px) scale(1.03); }
+        #floating-cart-count:not(.hidden) { display: inline-flex; }
+        #floating-cart.bump { animation: cart-bump .65s cubic-bezier(.36,.07,.19,.97); }
+        #floating-cart.bump #floating-cart-count { animation: cart-badge-pop .5s cubic-bezier(.34,1.56,.64,1); }
+        @keyframes cart-bump { 0% { transform: translateY(0) scale(1); } 25% { transform: translateY(-10px) scale(1.12) rotate(-3deg); } 55% { transform: translateY(0) scale(.96) rotate(2deg); } 100% { transform: translateY(0) scale(1) rotate(0); } }
+        @keyframes cart-badge-pop { 0% { transform: scale(.2); } 100% { transform: scale(1); } }
+        @media (prefers-reduced-motion: reduce) { #floating-cart, #floating-cart.bump, #floating-cart.bump #floating-cart-count { transition: opacity .2s; animation: none; } }
         /* ====== ثيم Studio Silver للمتجر (لوحة الإدارة تفضل داكنة) ====== */
         :root {
             --silver-1: #B8BDC2; --silver-2: #D5D9DD; --silver-3: #E6E9EC;
@@ -176,8 +186,8 @@
                     <span id="brand-logo-letter" class="hidden font-black text-base sm:text-lg text-white">AL</span>
                 </div>
                 <div class="min-w-0">
-                    <span class="text-sm sm:text-2xl font-black tracking-wide block leading-none truncate" id="header-brand-name">Al5oagh Lakost</span>
-                    <span class="text-[9px] sm:text-[10px] text-zinc-400 tracking-widest uppercase block truncate">Premium Outerwear</span>
+                    <span class="text-sm sm:text-2xl font-black tracking-wide block leading-[1.8] sm:leading-[1.7] py-0.5 truncate" id="header-brand-name">Al5oagh Lakost</span>
+                    <span class="text-[9px] sm:text-[10px] text-zinc-400 tracking-widest uppercase block leading-[1.9] truncate">Premium Outerwear</span>
                 </div>
             </a>
 
@@ -227,6 +237,7 @@
             <!-- فيديو الشمال -->
             <div id="hero-video-left" class="hidden order-3 lg:order-3 col-span-2 lg:col-span-1 justify-self-center w-full max-w-2xl lg:max-w-[52rem]"></div>
             <div class="w-full space-y-6 text-center col-span-2 lg:col-span-1 lg:col-start-2 order-1 lg:order-2">
+                <div id="hero-center-image" class="hidden justify-center"><img id="hero-center-img" alt="" class="max-h-64 sm:max-h-80 lg:max-h-[26rem] w-auto max-w-full object-contain" style="filter: drop-shadow(0 18px 28px rgba(17,17,17,.28));"></div>
                 <div id="hero-badge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-card border border-brand-border text-xs sm:text-sm text-brand-accent font-semibold">
                     <span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span>
                     <span id="hero-badge-text">الدفعة الأولى (Drop #01) مفتوحة الآن للحجز</span>
@@ -1004,6 +1015,22 @@
                             </div>
                             <div class="bg-black/60 border border-amber-500/30 rounded-2xl p-4 space-y-3">
                                 <div>
+                                    <span class="text-sm font-black text-amber-400 block">صورة المنتصف (بين الفيديوهين)</span>
+                                    <span class="text-[11px] text-zinc-400 leading-relaxed block">صورة بتظهر في نص الصفحة فوق الشارة والأزرار، بين الفيديوهين. الأحسن تكون PNG بخلفية شفافة. بتتصغّر تلقائياً.</span>
+                                </div>
+                                <input type="hidden" id="pg-center-image">
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <div class="w-20 h-20 rounded-xl border border-brand-border bg-zinc-900 flex items-center justify-center overflow-hidden"><img id="pg-center-preview" alt="" class="hidden max-w-full max-h-full object-contain"></div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <label for="pg-center-file" class="cursor-pointer py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black text-xs">رفع صورة من الجهاز</label>
+                                        <input type="file" id="pg-center-file" accept="image/png,image/jpeg,image/webp" onchange="uploadHeroCenterImage(event)" class="hidden">
+                                        <button type="button" onclick="clearHeroCenterImage()" class="py-1.5 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs">مسح</button>
+                                        <span id="pg-center-status" class="text-[11px] text-zinc-400"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-black/60 border border-amber-500/30 rounded-2xl p-4 space-y-3">
+                                <div>
                                     <span class="text-sm font-black text-amber-400 block">فيديوهات جنب الأزرار (بالعرض)</span>
                                     <span class="text-[11px] text-zinc-400 leading-relaxed block">ارفع فيديو من جهازك (mp4 أو webm، لحد <strong class="text-zinc-200">10 ميجا</strong>) أو الصق رابط يوتيوب / ملف mp4 مباشر / جوجل درايف. سيب الخانة فاضية لو مش عايز فيديو.</span>
                                 </div>
@@ -1361,6 +1388,13 @@
     </div>
 
     <!-- إشعار -->
+    <!-- زرار السلة العايم (بيظهر لما العميل ينزل بالصفحة) -->
+    <button id="floating-cart" type="button" onclick="toggleCart()" aria-label="فتح السلة" class="fixed z-30 flex items-center gap-2 px-4 py-3 rounded-full font-black text-sm">
+        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+        <span>السلة</span>
+        <span id="floating-cart-count" class="hidden min-w-[1.4rem] h-[1.4rem] px-1 rounded-full bg-red-600 text-white text-[11px] font-black items-center justify-center leading-none"></span>
+    </button>
+
     <div id="toast-box" class="fixed bottom-5 right-5 left-5 sm:left-auto z-[60] transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none safe-bottom">
         <div class="bg-zinc-900 border border-brand-accent/50 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3">
             <i data-lucide="check-circle" class="w-5 h-5 text-brand-accent shrink-0"></i>
@@ -2104,7 +2138,27 @@
             return `<div class="relative aspect-video rounded-2xl overflow-hidden bg-black border-2 border-brand-gold/40 shadow-2xl shadow-amber-500/10 ring-4 ring-sky-500/10">${inner}</div>`;
         }
 
+        const HERO_IMG_RE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
+        function safeHeroImage(v) {
+            v = String(v || '');
+            if (!v) return '';
+            if (v.length <= 450000 && HERO_IMG_RE.test(v)) return v;
+            if (v.length <= 500 && /^https:\/\//i.test(v)) return v;
+            return '';
+        }
+        function renderHeroCenterImage(page) {
+            const wrap = document.getElementById('hero-center-image');
+            const img = document.getElementById('hero-center-img');
+            if (!wrap || !img) return;
+            const src = safeHeroImage(page && page.centerImage);
+            if (src) { if (img.getAttribute('src') !== src) img.src = src; }
+            else img.removeAttribute('src');
+            wrap.classList.toggle('hidden', !src);
+            wrap.classList.toggle('flex', !!src);
+        }
+
         function renderHeroVideos(page) {
+            renderHeroCenterImage(page);
             const slots = [['hero-video-right', page && page.videoRight], ['hero-video-left', page && page.videoLeft]];
             const infos = slots.map(([, url]) => parseVideoUrl(url));
             const count = infos.filter(Boolean).length;
@@ -2513,7 +2567,8 @@
                 badgeText: cleanStr(pl.badgeText, 80),
                 badgeHidden: pl.badgeHidden === true,
                 videoRight: parseVideoUrl(v1) ? v1 : '',
-                videoLeft: parseVideoUrl(v2) ? v2 : ''
+                videoLeft: parseVideoUrl(v2) ? v2 : '',
+                centerImage: safeHeroImage(pl.centerImage)
             };
         }
 
@@ -2632,6 +2687,8 @@
                 document.getElementById('pg-badge-hidden').checked = !!pl.badgeHidden;
                 document.getElementById('pg-video-right').value = pl.videoRight || '';
                 document.getElementById('pg-video-left').value = pl.videoLeft || '';
+                document.getElementById('pg-center-image').value = safeHeroImage(pl.centerImage);
+                refreshCenterImgStatus();
                 refreshHeroVideoStatus('right'); refreshHeroVideoStatus('left');
             } else {
                 showToast("الطلب ده مينفعش يتعدّل. احذفه وقدّم من جديد.");
@@ -2687,6 +2744,7 @@
                 const vlab = (v) => !v ? '—' : (String(v).startsWith('upload:') ? 'فيديو مرفوع' : v);
                 if ((cur.videoRight || '') !== (pl.videoRight || '')) add('فيديو اليمين', vlab(cur.videoRight), vlab(pl.videoRight));
                 if ((cur.videoLeft || '') !== (pl.videoLeft || '')) add('فيديو الشمال', vlab(cur.videoLeft), vlab(pl.videoLeft));
+                if ((cur.centerImage || '') !== (pl.centerImage || '')) add('صورة المنتصف', cur.centerImage ? 'موجودة' : '—', pl.centerImage ? 'موجودة (جديدة)' : 'مفيش');
                 if (!rows.length) rows.push(`<div class="text-[11px] text-zinc-400">مفيش فروق واضحة</div>`);
                 return rows.join('');
             }
@@ -2946,8 +3004,32 @@
             lucide.createIcons();
         }
 
+        function refreshCenterImgStatus() {
+            const v = document.getElementById('pg-center-image').value;
+            const pv = document.getElementById('pg-center-preview');
+            const st = document.getElementById('pg-center-status');
+            if (v) { pv.src = v; pv.classList.remove('hidden'); st.textContent = '✓ صورة محفوظة في النموذج'; }
+            else { pv.removeAttribute('src'); pv.classList.add('hidden'); st.textContent = 'مفيش صورة'; }
+        }
+        window.clearHeroCenterImage = function () { document.getElementById('pg-center-image').value = ''; refreshCenterImgStatus(); };
+        window.uploadHeroCenterImage = async function (event) {
+            const file = event.target.files && event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            try {
+                let out = await compressImageFile(file, 900, 0.82);
+                if (out.length > 420000) out = await compressImageFile(file, 700, 0.7);
+                if (out.length > 440000) { showToast("⚠️ الصورة كبيرة حتى بعد التصغير. جرّب صورة أبسط."); return; }
+                document.getElementById('pg-center-image').value = out;
+                refreshCenterImgStatus();
+                showToast("تم تجهيز الصورة، اضغط حفظ الصفحة");
+            } catch (err) { showToast(`⚠️ ${err.message}`); }
+        };
+
         window.resetPageForm = function () {
             document.getElementById('admin-page-form').reset();
+            document.getElementById('pg-center-image').value = '';
+            refreshCenterImgStatus();
             document.getElementById('edit-page-id').value = '';
             resubmitRequestId = '';
             if (!isMainAdmin()) document.getElementById('page-form-card').classList.add('hidden');
@@ -2968,6 +3050,8 @@
             document.getElementById('pg-badge-hidden').checked = !!p.badgeHidden;
             document.getElementById('pg-video-right').value = p.videoRight || '';
             document.getElementById('pg-video-left').value = p.videoLeft || '';
+            document.getElementById('pg-center-image').value = safeHeroImage(p.centerImage);
+            refreshCenterImgStatus();
             document.getElementById('page-form-title').innerHTML = `<i data-lucide="edit-3" class="w-5 h-5 text-amber-400"></i><span>تعديل صفحة: ${esc(p.name)}</span>`;
             document.getElementById('save-page-btn-text').textContent = 'حفظ التعديلات';
             document.getElementById('cancel-page-edit-btn').classList.remove('hidden');
@@ -2996,13 +3080,14 @@
                 badgeText: document.getElementById('pg-badge-text').value.trim().slice(0, 80),
                 badgeHidden: document.getElementById('pg-badge-hidden').checked,
                 videoRight: vals.videoRight,
-                videoLeft: vals.videoLeft
+                videoLeft: vals.videoLeft,
+                centerImage: safeHeroImage(document.getElementById('pg-center-image').value)
             };
             if (!isMainAdmin()) {
                 if (!editId || !canManagePage(editId)) { showToast("⚠️ إضافة صفحة جديدة من الـ main admin فقط"); return; }
                 const ok = await submitChangeRequest({
                     type: 'page_update', pageId: editId, targetId: editId, targetName: name,
-                    summary: `تعديل صفحة "${name}" (الاسم / الشارة / الفيديوهات)`, payload: data
+                    summary: `تعديل صفحة "${name}" (الاسم / الشارة / الصورة / الفيديوهات)`, payload: data
                 });
                 if (ok) resetPageForm();
                 return;
@@ -4955,6 +5040,36 @@
             updateCartTotals();
         };
 
+        // ---- زرار السلة العايم ----
+        let _fabQty = 0;
+        function syncFloatingCart(totalQty) {
+            const f = document.getElementById('floating-cart');
+            if (!f) return;
+            const c = document.getElementById('floating-cart-count');
+            c.textContent = totalQty;
+            c.classList.toggle('hidden', totalQty === 0);
+            if (totalQty > _fabQty && f.classList.contains('show')) {
+                f.classList.remove('bump'); void f.offsetWidth; f.classList.add('bump');
+            }
+            _fabQty = totalQty;
+        }
+        function refreshFloatingCart() {
+            const f = document.getElementById('floating-cart');
+            if (!f) return;
+            const open = document.querySelector('#cart-drawer:not(.hidden), #product-detail-modal:not(.hidden), #auth-modal:not(.hidden), #return-portal-modal:not(.hidden), #size-guide-modal:not(.hidden), #admin-dashboard-modal:not(.hidden)');
+            f.classList.toggle('show', window.scrollY > 280 && !open);
+        }
+        (function initFloatingCart() {
+            let tick = false;
+            window.addEventListener('scroll', () => { if (tick) return; tick = true; requestAnimationFrame(() => { tick = false; refreshFloatingCart(); }); }, { passive: true });
+            const mo = new MutationObserver(refreshFloatingCart);
+            ['cart-drawer', 'product-detail-modal', 'auth-modal', 'return-portal-modal', 'size-guide-modal', 'admin-dashboard-modal'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) mo.observe(el, { attributes: true, attributeFilter: ['class'] });
+            });
+            refreshFloatingCart();
+        })();
+
         function updateCartUI() {
             const badge = document.getElementById('cart-badge');
             const container = document.getElementById('cart-items-container');
@@ -4963,6 +5078,7 @@
 
             const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
             badge.textContent = totalQty;
+            syncFloatingCart(totalQty);
             const tabCount = document.getElementById('cart-tab-count');
             if (tabCount) { tabCount.textContent = totalQty; tabCount.classList.toggle('hidden', totalQty === 0); }
 
