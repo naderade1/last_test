@@ -1956,6 +1956,7 @@
 
             if (!currentUser) {
                 isCurrentUserAdmin = false;
+                try { refreshGameButtons(); } catch (_) {}
                 adminBtn.classList.add('hidden');
                 adminBtn.classList.remove('flex');
                 stopAdminListeners();
@@ -1973,6 +1974,7 @@
             currentAdminRole = adminCheck.role || 'main';
             currentAdminPages = adminCheck.pages || [];
             currentAdminPerms = adminCheck.perms || {};
+            try { refreshGameButtons(); } catch (_) {}
 
             if (adminCheck.exists && !currentUser.emailVerified) {
                 showToast("⚠️ فعّل إيميلك من اللينك اللي وصلك عشان تفتح لوحة الإدارة");
@@ -5182,7 +5184,7 @@
             };
         }
         function refreshGameButtons() {
-            const on = !!(gameConfig && gameConfig.enabled);
+            const on = !!((gameConfig && gameConfig.enabled) || isCurrentUserAdmin);
             ['game-btn-desktop', 'game-btn-mobile', 'game-btn-hero'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', !on);
@@ -5242,13 +5244,15 @@
         let gamePhone = '', gameAttempt = null, gameEngine = null;
         function gameShowStep(s) { GAME_STEPS.forEach(x => document.getElementById('game-step-' + x).classList.toggle('hidden', x !== s)); }
         window.openGame = function () {
-            if (!gameConfig || !gameConfig.enabled) { showToast("اللعبة مش متاحة دلوقتي"); return; }
+            if (isCurrentUserAdmin && (!gameConfig || !gameConfig.enabled)) gameConfig = gameConfig || normalizeGameConfig({});
+            if (!gameConfig || (!gameConfig.enabled && !isCurrentUserAdmin)) { showToast("اللعبة مش متاحة دلوقتي"); return; }
             document.getElementById('game-brand').textContent = storeSettings.brandName || '';
             renderGameRules();
             document.getElementById('game-agree').checked = false;
             const saved = gmLs('lk_game_phone'); if (saved) document.getElementById('game-phone').value = saved;
-            gameShowStep('rules');
             const m = document.getElementById('game-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+            if (isCurrentUserAdmin) { gamePhone = 'ADMIN'; renderGameLevels(); gameShowStep('level'); }   // الأدمن: لعب حر من غير شروط ولا رقم
+            else gameShowStep('rules');
             lucide.createIcons();
         };
         window.closeGame = function () {
@@ -5273,10 +5277,11 @@
         };
         function renderGameLevels() {
             const c = gameConfig;
-            document.getElementById('game-level-cards').innerHTML = c.levels.map((l, i) => {
+            const adm = isCurrentUserAdmin;
+            document.getElementById('game-level-cards').innerHTML = (adm ? '<div class="text-xs font-black text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">🛠️ وضع الأدمن: العب أي مستوى براحتك وبعدد مرات مفتوح. مفيش تسجيل ولا كود هدية.</div>' : '') + c.levels.map((l, i) => {
                 const lvl = i + 1;
-                const done = gmLs(`lk_game_done_${gamePhone}_${lvl}`) === '1';
-                const blocked = l.closed || done;
+                const done = !adm && gmLs(`lk_game_done_${gamePhone}_${lvl}`) === '1';
+                const blocked = !adm && (l.closed || done);
                 return `<div class="bg-black border border-brand-border rounded-2xl p-4 flex items-center justify-between gap-3">
                     <div class="min-w-0">
                         <div class="font-black text-white text-base">${esc(l.name)} <span class="text-[11px] text-zinc-400 font-bold">${gmDiffLabel(l.difficulty)} ${gmStars(l.difficulty)}</span></div>
@@ -5290,26 +5295,30 @@
         // ---- محاولة اللعب (متسجلة في Firestore قبل ما تبدأ) ----
         window.gameStartLevel = async function (level) {
             const l = gameConfig.levels[level - 1];
-            if (!l || l.closed) return;
+            if (!l || (l.closed && !isCurrentUserAdmin)) return;
             const btns = document.querySelectorAll('#game-level-cards button'); btns.forEach(b => b.disabled = true);
             const id = `${gamePhone}_${level}`;
             const secret = gmHex(24);
+            const practice = !!isCurrentUserAdmin;
             try {
+                if (practice) throw { practice: true };
                 await setDoc(doc(db, "game_attempts", id), {
                     phone: gamePhone, level, secret, status: 'started',
                     startedAt: serverTimestamp(), difficulty: l.difficulty, gift: l.gift
                 });
             } catch (err) {
+                if (err && err.practice) { /* أدمن: من غير تسجيل */ } else {
                 console.error('game attempt', err);
                 if (err && err.code === 'permission-denied') gmLs(`lk_game_done_${gamePhone}_${level}`, '1');
                 showToast("⚠️ مش هتقدر تلعب المستوى ده (يا إما لعبته بنفس الرقم قبل كده، يا إما اللعبة مقفولة حالياً)");
                 renderGameLevels();
                 return;
+                }
             }
-            gmLs(`lk_game_done_${gamePhone}_${level}`, '1');
-            gameAttempt = { id, secret, level, done: false };
+            if (!practice) gmLs(`lk_game_done_${gamePhone}_${level}`, '1');
+            gameAttempt = { id, secret, level, done: false, practice };
             gameShowStep('play');
-            const p = gameParams(l.difficulty);
+            const p = gameParams(l.difficulty); p.theme = level;
             document.getElementById('game-play-info').innerHTML = `<span class="font-black text-white">${esc(l.name)}</span> <span class="text-zinc-400">— 🎁 ${esc(l.gift)}</span>`;
             const canvas = document.getElementById('game-canvas');
             syncGameMute();
@@ -5331,6 +5340,15 @@
             gameAttempt.done = true;
             const a = gameAttempt;
             const l = gameConfig.levels[a.level - 1];
+            if (a.practice) {
+                gameShowStep('result');
+                document.getElementById('game-step-result').innerHTML = `<div class="text-5xl">${win ? '🏆' : '💥'}</div>
+                    <h4 class="text-xl font-black text-white">${win ? 'عديت الطريق!' : 'العربية خبطتك!'} <span class="text-amber-400 text-sm">(تجربة أدمن)</span></h4>
+                    <p class="text-sm text-zinc-300">مستوى "${esc(l.name)}" — مفيش تسجيل ولا كود هدية.</p>
+                    <div class="flex gap-2"><button onclick="gameStartLevel(${a.level})" class="flex-1 py-3 rounded-2xl bg-white text-black hover:bg-brand-accent font-black text-sm">العب تاني</button>
+                    <button onclick="renderGameLevels(); gameShowStep('level')" class="flex-1 py-3 rounded-2xl bg-zinc-800 text-zinc-200 font-black text-sm">المستويات</button></div>`;
+                return;
+            }
             const code = win ? makeGiftCode(a.level) : '';
             let saved = true;
             try {
@@ -5398,6 +5416,7 @@
             const st = { col: Math.floor(cols / 2), row: rows - 1, fx: Math.floor(cols / 2), fy: rows - 1, face: 0, walk: 0, last: 0, t0: 0, running: false, over: false, raf: 0, prev: 0 };
             const STEP_MS = 160, MAX_MS = 120000;
 
+            const theme = params.theme || 1, SH = theme === 2 ? [-6, 4] : theme === 3 ? [0, 2] : [2, 4];
             // ---------- صوت (WebAudio مولَّد بالكود، من غير ملفات) ----------
             let ac = null, lastHorn = 0;
             const isMuted = () => gmLs('lk_game_mute') === '1';
@@ -5479,6 +5498,17 @@
                     });
                 };
                 grass(0); grass((rows - 1) * cell);
+                const tree = (tx, ty, r) => {
+                    b.fillStyle = 'rgba(0,0,0,.28)'; b.beginPath(); b.ellipse(tx + SH[0] * 1.6 + 3, ty + 5, r, r * 0.9, 0, 0, 7); b.fill();
+                    const gr = b.createRadialGradient(tx - r * 0.3, ty - r * 0.3, r * 0.1, tx, ty, r);
+                    gr.addColorStop(0, '#5fbf5a'); gr.addColorStop(1, '#1f6b2c');
+                    b.fillStyle = gr; b.beginPath(); b.arc(tx, ty, r, 0, 7); b.fill();
+                    for (let k = 0; k < 7; k++) { b.fillStyle = k % 2 ? 'rgba(255,255,255,.12)' : 'rgba(0,40,10,.2)'; b.beginPath(); b.arc(tx + (Math.random() - 0.5) * r, ty + (Math.random() - 0.5) * r, r * 0.3, 0, 7); b.fill(); }
+                };
+                [0, 1, cols - 2, cols - 1].forEach(c => {
+                    if (Math.random() < 0.75) tree((c + 0.5) * cell + (Math.random() - 0.5) * cell * 0.3, cell * (0.35 + Math.random() * 0.3), cell * (0.26 + Math.random() * 0.08));
+                    if (Math.random() < 0.75) tree((c + 0.5) * cell + (Math.random() - 0.5) * cell * 0.3, (rows - 1) * cell + cell * (0.4 + Math.random() * 0.3), cell * (0.24 + Math.random() * 0.08));
+                });
                 for (let i = 0; i < lanes; i++) {
                     const y = (i + 1) * cell;
                     const g = b.createLinearGradient(0, y, 0, y + cell);
@@ -5488,11 +5518,23 @@
                         b.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.18)';
                         b.fillRect(Math.random() * cssW, y + Math.random() * cell, 1 + Math.random() * 2, 1 + Math.random() * 1.5);
                     }
+                    for (let k = 0; k < 2; k++) {              // بقع زيت وشروخ
+                        const ox = Math.random() * cssW, oy = y + cell * (0.2 + Math.random() * 0.6);
+                        b.fillStyle = 'rgba(0,0,0,.16)'; b.beginPath(); b.ellipse(ox, oy, cell * (0.2 + Math.random() * 0.25), cell * 0.09, 0, 0, 7); b.fill();
+                    }
+                    b.strokeStyle = 'rgba(0,0,0,.35)'; b.lineWidth = 1; b.beginPath();
+                    let cx0 = Math.random() * cssW, cy0 = y + Math.random() * cell; b.moveTo(cx0, cy0);
+                    for (let k = 0; k < 4; k++) { cx0 += (Math.random() - 0.3) * 14; cy0 += (Math.random() - 0.5) * 8; b.lineTo(cx0, cy0); } b.stroke();
+                    b.strokeStyle = 'rgba(15,17,20,.35)'; b.lineWidth = cell * 0.12;       // آثار كاوتش
+                    b.beginPath(); b.moveTo(0, y + cell * 0.3); b.lineTo(cssW, y + cell * 0.3); b.moveTo(0, y + cell * 0.7); b.lineTo(cssW, y + cell * 0.7); b.stroke();
                     if (i < lanes - 1) {
                         b.strokeStyle = 'rgba(255,255,255,.55)'; b.lineWidth = 2; b.setLineDash([cell * 0.38, cell * 0.28]);
                         b.beginPath(); b.moveTo(0, y + cell); b.lineTo(cssW, y + cell); b.stroke(); b.setLineDash([]);
                     }
                 }
+                // عبّارة مشاة (زيبرا) عند عمود البداية
+                const zc = Math.floor(cols / 2) * cell;
+                for (let i = 0; i < lanes; i++) for (let k = 0; k < 5; k++) { b.fillStyle = 'rgba(255,255,255,.14)'; b.fillRect(zc + cell * 0.1 + k * cell * 0.18, (i + 1) * cell + 2, cell * 0.1, cell - 4); }
                 // أرصفة + ظل خفيف
                 [cell, (lanes + 1) * cell].forEach((yy, k) => {
                     b.fillStyle = '#d6dadf'; b.fillRect(0, k ? yy : yy - 4, cssW, 4);
@@ -5503,11 +5545,11 @@
             })();
 
             function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
-            function drawCar(x, y, len, c, dir) {
+            function drawCar(x, y, len, c, dir, brake) {
                 const w = len * cell, h = cell * 0.62;
                 ctx.save();
                 ctx.translate(x * cell + w / 2, y * cell + cell / 2); ctx.scale(dir, 1);
-                ctx.fillStyle = 'rgba(0,0,0,.3)'; rr(-w / 2 + 2, -h / 2 + 4, w, h, 8); ctx.fill();          // ضل
+                ctx.fillStyle = 'rgba(0,0,0,.32)'; rr(-w / 2 + SH[0] * dir, -h / 2 + SH[1], w, h, 8); ctx.fill();          // ضل
                 const wheel = (wx) => { ctx.fillStyle = '#0b0d10'; rr(wx - 5, -h / 2 - 2, 10, 4.5, 2); ctx.fill(); rr(wx - 5, h / 2 - 2.5, 10, 4.5, 2); ctx.fill(); };
                 if (c.type === 'bus') {
                     [-0.3, 0.3].forEach(k => wheel(w * k));
@@ -5536,12 +5578,14 @@
                     ctx.fillStyle = 'rgba(255,255,255,.22)'; rr(-w * 0.15, -h / 2 + 6, w * 0.23, (h - 12) * 0.4, 3); ctx.fill();
                 }
                 // كشافات وفوانيس
-                if (!lite) {
+                if (!lite && theme < 3) {
                     ctx.fillStyle = 'rgba(255,244,180,.16)'; ctx.beginPath();
                     ctx.moveTo(w / 2, -h * 0.3); ctx.lineTo(w / 2 + cell * 0.55, -h * 0.6); ctx.lineTo(w / 2 + cell * 0.55, h * 0.6); ctx.lineTo(w / 2, h * 0.3); ctx.fill();
                 }
                 ctx.fillStyle = '#fff3b0'; ctx.fillRect(w / 2 - 3, -h * 0.38, 3.5, 5); ctx.fillRect(w / 2 - 3, h * 0.38 - 5, 3.5, 5);
-                ctx.fillStyle = '#ef4444'; ctx.fillRect(-w / 2 - 0.5, -h * 0.38, 3, 4.5); ctx.fillRect(-w / 2 - 0.5, h * 0.38 - 4.5, 3, 4.5);
+                if (brake && !lite) { ctx.fillStyle = 'rgba(255,40,40,.35)'; ctx.beginPath(); ctx.ellipse(-w / 2 - 2, 0, 7, h * 0.5, 0, 0, 7); ctx.fill(); }
+                ctx.fillStyle = brake ? '#ff3b3b' : '#a31d1d'; ctx.fillRect(-w / 2 - 0.5, -h * 0.38, 3, 4.5); ctx.fillRect(-w / 2 - 0.5, h * 0.38 - 4.5, 3, 4.5);
+                ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(w * 0.02, -h / 2 - 1, 5, 2.2); ctx.fillRect(w * 0.02, h / 2 - 1.2, 5, 2.2);   // مرايات
                 ctx.restore();
             }
             function drawCroc(fx, fy, face, at, moving, prog) {
@@ -5602,16 +5646,41 @@
                 if (!lite) { ctx.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * Math.sin(at * 4)) + ')'; ctx.font = (cell * 0.3) + 'px sans-serif'; ctx.fillText('✦', x + w * 0.8, y + h * 0.2); }
             }
             let parts = [];
+            const rain = Array.from({ length: 36 }, () => ({ x: Math.random() * cssW, y: Math.random() * cssH, v: 380 + Math.random() * 200 }));
+            function lighting(t, at) {
+                if (theme === 2) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#ffcfa0'; ctx.fillRect(0, 0, cssW, cssH); ctx.globalCompositeOperation = 'source-over'; }
+                if (theme === 3) {
+                    ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#51618f'; ctx.fillRect(0, 0, cssW, cssH); ctx.globalCompositeOperation = 'lighter';
+                    for (let i = 0; i < lanes; i++) {
+                        const l = laneData[i];
+                        l.cars.forEach(c => [carX(c, l, t), carX(c, l, t) - LOOP].forEach(x => {
+                            const w = c.len * cell, y = (i + 1) * cell + cell / 2, fx = l.dir > 0 ? (x * cell + w) : x * cell, d = l.dir * cell * 2.1;
+                            const g = ctx.createLinearGradient(fx, 0, fx + d, 0); g.addColorStop(0, 'rgba(255,240,170,.5)'); g.addColorStop(1, 'rgba(255,240,170,0)');
+                            ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(fx, y - cell * 0.2); ctx.lineTo(fx + d, y - cell * 0.5); ctx.lineTo(fx + d, y + cell * 0.5); ctx.lineTo(fx, y + cell * 0.2); ctx.fill();
+                            const bx = l.dir > 0 ? x * cell : x * cell + w, g2 = ctx.createRadialGradient(bx, y, 0, bx, y, cell * 0.5); g2.addColorStop(0, 'rgba(255,50,50,.35)'); g2.addColorStop(1, 'rgba(255,50,50,0)');
+                            ctx.fillStyle = g2; ctx.fillRect(bx - cell * 0.5, y - cell * 0.5, cell, cell);
+                        }));
+                    }
+                    ctx.globalCompositeOperation = 'source-over';
+                    if (!lite) {
+                        ctx.strokeStyle = 'rgba(200,220,255,.28)'; ctx.lineWidth = 1; ctx.beginPath();
+                        const dt = 1 / 60; rain.forEach(r => { r.y += r.v * dt; r.x -= 40 * dt; if (r.y > cssH) { r.y = -10; r.x = Math.random() * cssW; } ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - 2, r.y + 10); }); ctx.stroke();
+                    }
+                }
+                if (!lite) { const v = ctx.createRadialGradient(cssW / 2, cssH / 2, Math.min(cssW, cssH) * 0.35, cssW / 2, cssH / 2, Math.max(cssW, cssH) * 0.78); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,' + (theme === 3 ? 0.4 : 0.22) + ')'); ctx.fillStyle = v; ctx.fillRect(0, 0, cssW, cssH); }
+            }
             function draw(t, at) {
                 ctx.clearRect(0, 0, cssW, cssH);
                 ctx.drawImage(bg, 0, 0, cssW, cssH);
                 drawGift(Math.floor(cols / 2), 0, at || 0);
                 for (let i = 0; i < lanes; i++) {
                     const l = laneData[i];
-                    l.cars.forEach(c => { const x = carX(c, l, t); drawCar(x, i + 1, c.len, c, l.dir); drawCar(x - LOOP, i + 1, c.len, c, l.dir); });
+                    const br = Math.sin(WV * t + l.ph) > 0.3;
+                    l.cars.forEach(c => { const x = carX(c, l, t); drawCar(x, i + 1, c.len, c, l.dir, br); drawCar(x - LOOP, i + 1, c.len, c, l.dir, br); });
                 }
                 const rem = Math.abs(st.col - st.fx) + Math.abs(st.row - st.fy);
                 drawCroc(st.fx, st.fy, st.face, at || 0, rem > 0.03, 1 - Math.min(1, rem));
+                lighting(t, at || 0);
                 if (parts.length) {
                     parts.forEach(p => { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 5, 5); });
                     ctx.globalAlpha = 1;
