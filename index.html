@@ -1099,7 +1099,19 @@
                     <div class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-3">
                         <h4 class="font-black text-base text-white">المشاركون والفايزين</h4>
                         <div id="gm-summary" class="text-xs text-zinc-300 font-bold"></div>
-                        <div id="gm-winners" class="space-y-2"></div>
+                        <div class="flex flex-wrap items-center gap-3 text-xs">
+                            <label class="flex items-center gap-2 font-bold text-zinc-300"><input type="checkbox" id="gm-only-won" checked onchange="renderGameWinners(true)"> اعرض الفايزين بس</label>
+                        </div>
+                        <details class="bg-black border border-brand-border rounded-xl p-3 text-xs">
+                            <summary class="cursor-pointer font-black text-brand-accent">➕ إضافة فايز يدوي</summary>
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 mt-3">
+                                <input id="gm-add-phone" type="tel" dir="ltr" placeholder="01xxxxxxxxx" class="bg-brand-card border border-brand-border rounded-lg px-3 py-2 text-white">
+                                <select id="gm-add-level" class="bg-brand-card border border-brand-border rounded-lg px-3 py-2 text-white"><option value="1">مستوى 1</option><option value="2">مستوى 2</option><option value="3">مستوى 3</option></select>
+                                <input id="gm-add-gift" type="text" maxlength="80" placeholder="الهدية (اختياري)" class="bg-brand-card border border-brand-border rounded-lg px-3 py-2 text-white">
+                                <button type="button" data-act="game-add" class="px-3 py-2 rounded-lg bg-brand-accent text-black font-black">إضافة</button>
+                            </div>
+                        </details>
+                        <div id="gm-winners" class="space-y-4"></div>
                     </div>
                 </div>
 
@@ -1271,10 +1283,7 @@
             </div>
 
             <div id="game-step-play" class="hidden space-y-3">
-                <div class="flex items-center justify-between gap-2 max-w-[460px] mx-auto">
-                    <div id="game-play-info" class="text-xs text-right flex-1 min-w-0 truncate"></div>
-                    <button type="button" id="game-mute-btn" class="shrink-0 px-3 py-1.5 rounded-xl bg-black border border-brand-border text-white text-xs font-bold flex items-center gap-1.5" aria-label="كتم أو تشغيل الصوت">🔊 <span>الصوت</span></button>
-                </div>
+                <div class="flex items-center justify-between gap-2"><div id="game-play-info" class="text-xs text-center flex-1"></div><button type="button" id="game-mute" onclick="toggleGameMute()" class="text-lg px-2 py-1 rounded-lg border border-black/20" aria-label="كتم الصوت">🔊</button></div>
                 <div class="relative mx-auto" id="game-stage" style="max-width:460px">
                     <canvas id="game-canvas" class="block mx-auto rounded-xl" style="touch-action:none"></canvas>
                     <div id="game-overlay" class="absolute inset-0 flex items-center justify-center rounded-xl" style="background:rgba(10,10,10,.6);color:#fff"></div>
@@ -5181,6 +5190,7 @@
         }
         onSnapshot(doc(db, "game_config", "main"), (snap) => {
             gameConfig = snap.exists() ? normalizeGameConfig(snap.data()) : null;
+            try { renderGameWinners(); } catch (_) {}
             refreshGameButtons();
             if (isMainAdmin()) renderGameSettingsForm();
             refreshGiftHint();
@@ -5302,6 +5312,7 @@
             const p = gameParams(l.difficulty);
             document.getElementById('game-play-info').innerHTML = `<span class="font-black text-white">${esc(l.name)}</span> <span class="text-zinc-400">— 🎁 ${esc(l.gift)}</span>`;
             const canvas = document.getElementById('game-canvas');
+            syncGameMute();
             gameEngine = createCrocGame(canvas, p, (win) => gameFinish(win));
             const ov = document.getElementById('game-overlay');
             ov.classList.remove('hidden');
@@ -5351,1452 +5362,358 @@
             }
             lucide.createIcons();
         }
+        function toggleGameMute() { const m = gmLs('lk_game_mute') === '1'; gmLs('lk_game_mute', m ? null : '1'); syncGameMute(); }
+        function syncGameMute() { const b = document.getElementById('game-mute'); if (b) b.textContent = gmLs('lk_game_mute') === '1' ? '🔇' : '🔊'; }
+        window.toggleGameMute = toggleGameMute;
         window.renderGameLevels = renderGameLevels; window.gameShowStep = gameShowStep;
 
-        // ---- محرك اللعبة المطوّر (Canvas 2.5D + Web Audio + فيزيا واقعية) ----
+        // ---- محرك اللعبة (Canvas) ----
         function createCrocGame(canvas, params, onEnd) {
             const cols = GAME_COLS, lanes = params.lanes, rows = lanes + 2;
             const ctx = canvas.getContext('2d');
-            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            if (!ctx.roundRect) ctx.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
+            const lite = !!((navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2));
+            const dpr = lite ? 1 : Math.min(2, window.devicePixelRatio || 1);
             const cssW = Math.min(canvas.parentElement.clientWidth || 360, 460);
             const cell = cssW / cols, cssH = cell * rows;
-            canvas.style.width = cssW + 'px';
-            canvas.style.height = cssH + 'px';
-            canvas.width = Math.round(cssW * dpr);
-            canvas.height = Math.round(cssH * dpr);
+            canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
+            canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-            // ---------------- أدوات مساعدة ----------------
-            const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-            const lerp = (a, b, t) => a + (b - a) * t;
-            const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
-            function rr(x, y, w, h, r) {
-                r = Math.min(r, w / 2, h / 2);
-                ctx.beginPath();
-                ctx.moveTo(x + r, y);
-                ctx.lineTo(x + w - r, y);
-                ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-                ctx.lineTo(x + w, y + h - r);
-                ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-                ctx.lineTo(x + r, y + h);
-                ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-                ctx.lineTo(x, y + r);
-                ctx.quadraticCurveTo(x, y, x + r, y);
-                ctx.closePath();
-            }
-            function shade(hex, amt) {
-                const n = parseInt(hex.slice(1), 16);
-                const r = clamp(((n >> 16) & 255) + amt, 0, 255);
-                const g = clamp(((n >> 8) & 255) + amt, 0, 255);
-                const b = clamp((n & 255) + amt, 0, 255);
-                return `rgb(${r},${g},${b})`;
-            }
-            function vibrate(pattern) {
-                try { if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(pattern); } catch (_) {}
-            }
-
-            // ---------------- زرار كتم الصوت + محرك الصوت (Web Audio API) ----------------
-            let muted = false;
-            try { muted = localStorage.getItem('lk_game_muted') === '1'; } catch (_) {}
-            let muteBtn = document.getElementById('game-mute-btn');
-            let createdMuteBtn = false;
-            if (!muteBtn) {
-                const info = document.getElementById('game-play-info');
-                if (info && info.parentElement) {
-                    const wrap = document.createElement('div');
-                    wrap.className = 'flex items-center justify-between gap-2 max-w-[460px] mx-auto';
-                    info.parentElement.insertBefore(wrap, info);
-                    info.classList.add('flex-1', 'text-right');
-                    wrap.appendChild(info);
-                    muteBtn = document.createElement('button');
-                    muteBtn.type = 'button';
-                    muteBtn.id = 'game-mute-btn';
-                    muteBtn.className = 'shrink-0 px-3 py-1.5 rounded-xl bg-black border border-brand-border text-white text-xs font-bold flex items-center gap-1.5';
-                    wrap.appendChild(muteBtn);
-                    createdMuteBtn = true;
-                }
-            }
-            function syncMuteBtn() {
-                if (!muteBtn) return;
-                muteBtn.innerHTML = muted ? '🔇 <span>مكتوم</span>' : '🔊 <span>الصوت</span>';
-                muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-            }
-            syncMuteBtn();
-
-            let audioCtx = null, masterGain = null, noiseBuf = null;
-            let engOsc1 = null, engOsc2 = null, engFilter = null, engGain = null;
-            let roadSrc = null, roadGain = null;
-            let lastHornTime = 0;
-
-            function initAudio() {
-                if (audioCtx) return;
-                try {
-                    const AC = window.AudioContext || window.webkitAudioContext;
-                    if (!AC) return;
-                    audioCtx = new AC();
-                    masterGain = audioCtx.createGain();
-                    masterGain.gain.value = muted ? 0 : 0.85;
-                    masterGain.connect(audioCtx.destination);
-
-                    // بفر ضوضاء واحد نعيد استخدامه (موتور، خطوات، فرامل، خبطة)
-                    const len = audioCtx.sampleRate;
-                    noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-                    const data = noiseBuf.getChannelData(0);
-                    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-
-                    // صوت موتور العربيات (مستمر وبيتفاعل مع المسافة والنوع والسرعة)
-                    engFilter = audioCtx.createBiquadFilter();
-                    engFilter.type = 'lowpass';
-                    engFilter.frequency.value = 180;
-                    engFilter.Q.value = 1.8;
-
-                    engGain = audioCtx.createGain();
-                    engGain.gain.value = 0;
-
-                    engOsc1 = audioCtx.createOscillator();
-                    engOsc1.type = 'sawtooth';
-                    engOsc1.frequency.value = 60;
-
-                    engOsc2 = audioCtx.createOscillator();
-                    engOsc2.type = 'triangle';
-                    engOsc2.frequency.value = 120;
-
-                    const g2 = audioCtx.createGain();
-                    g2.gain.value = 0.45;
-                    engOsc1.connect(engFilter);
-                    engOsc2.connect(g2);
-                    g2.connect(engFilter);
-                    engFilter.connect(engGain);
-                    engGain.connect(masterGain);
-
-                    // صوت احتكاك الكاوتش بالأسفلت
-                    const rf = audioCtx.createBiquadFilter();
-                    rf.type = 'bandpass';
-                    rf.frequency.value = 340;
-                    rf.Q.value = 0.9;
-                    roadGain = audioCtx.createGain();
-                    roadGain.gain.value = 0;
-                    roadSrc = audioCtx.createBufferSource();
-                    roadSrc.buffer = noiseBuf;
-                    roadSrc.loop = true;
-                    roadSrc.connect(rf);
-                    rf.connect(roadGain);
-                    roadGain.connect(masterGain);
-
-                    engOsc1.start();
-                    engOsc2.start();
-                    roadSrc.start();
-                } catch (_) { audioCtx = null; }
-            }
-            function unlockAudio() {
-                initAudio();
-                if (audioCtx && audioCtx.state === 'suspended') {
-                    audioCtx.resume().catch(() => {});
-                }
-            }
-            function closeAudio() {
-                if (!audioCtx) return;
-                const ctxToClose = audioCtx;
-                audioCtx = null; masterGain = null; engGain = null; roadGain = null;
-                engOsc1 = null; engOsc2 = null; roadSrc = null; engFilter = null;
-                try { ctxToClose.close().catch(() => {}); } catch (_) {}
-            }
-            function onMuteClick(e) {
-                if (e) e.preventDefault();
-                muted = !muted;
-                try { localStorage.setItem('lk_game_muted', muted ? '1' : '0'); } catch (_) {}
-                syncMuteBtn();
-                if (!muted) unlockAudio();
-                if (masterGain && audioCtx) {
-                    masterGain.gain.setTargetAtTime(muted ? 0 : 0.85, audioCtx.currentTime, 0.04);
-                }
-            }
-            function updateEngineSound(nearDist, nearType, nearSp, approaching) {
-                if (!audioCtx || !engGain || !engOsc1 || !engOsc2 || !engFilter || !roadGain) return;
-                const now = audioCtx.currentTime;
-                if (muted || st.phase !== 'playing') {
-                    engGain.gain.setTargetAtTime(0, now, 0.08);
-                    roadGain.gain.setTargetAtTime(0, now, 0.08);
-                    return;
-                }
-                const prox = clamp(1 - nearDist / 4.4, 0, 1);
-                const intensity = Math.pow(prox, 1.75);
-                const baseF = nearType === 'truck' ? 42 : nearType === 'microbus' ? 54 : 66;
-                const spMul = clamp(nearSp / 3.0, 0.72, 1.55);
-                const doppler = approaching ? 1.07 : 0.94;
-                const freq = baseF * spMul * doppler;
-
-                engOsc1.frequency.setTargetAtTime(freq, now, 0.07);
-                engOsc2.frequency.setTargetAtTime(freq * 1.98, now, 0.07);
-                engFilter.frequency.setTargetAtTime(140 + intensity * (nearType === 'truck' ? 200 : 280), now, 0.08);
-                engGain.gain.setTargetAtTime(0.012 + intensity * (nearType === 'truck' ? 0.13 : 0.095), now, 0.08);
-                roadGain.gain.setTargetAtTime(0.008 + intensity * 0.055, now, 0.08);
-            }
-            function playHorn(type, prox) {
-                if (muted || !audioCtx || !masterGain) return;
-                const now = audioCtx.currentTime;
-                const vol = clamp(0.03 + prox * 0.10, 0.03, 0.13);
-                const freqs = type === 'truck' ? [185, 233] : type === 'microbus' ? [349, 440] : [415, 515];
-                const bursts = type === 'microbus' ? [[0, 0.11], [0.16, 0.15]] : type === 'truck' ? [[0, 0.44]] : [[0, 0.24]];
-
-                const filt = audioCtx.createBiquadFilter();
-                filt.type = 'lowpass';
-                filt.frequency.value = type === 'truck' ? 850 : 1450;
-                filt.connect(masterGain);
-
-                bursts.forEach(([off, dur]) => {
-                    const g = audioCtx.createGain();
-                    const t0 = now + off;
-                    g.gain.setValueAtTime(0.0001, t0);
-                    g.gain.linearRampToValueAtTime(vol, t0 + 0.018);
-                    g.gain.setValueAtTime(vol * 0.85, t0 + dur - 0.035);
-                    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-                    g.connect(filt);
-                    freqs.forEach(f => {
-                        const osc = audioCtx.createOscillator();
-                        osc.type = type === 'truck' ? 'sawtooth' : 'triangle';
-                        osc.frequency.setValueAtTime(f, t0);
-                        osc.connect(g);
-                        osc.start(t0);
-                        osc.stop(t0 + dur + 0.02);
-                    });
-                });
-            }
-            function playStep(onGrass) {
-                if (muted || !audioCtx || !masterGain || !noiseBuf) return;
-                const now = audioCtx.currentTime;
-                const src = audioCtx.createBufferSource();
-                src.buffer = noiseBuf;
-                const f = audioCtx.createBiquadFilter();
-                f.type = 'bandpass';
-                f.frequency.value = onGrass ? 1150 : 480;
-                f.Q.value = onGrass ? 1.3 : 2.1;
-                const g = audioCtx.createGain();
-                g.gain.setValueAtTime(onGrass ? 0.055 : 0.048, now);
-                g.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
-                src.connect(f); f.connect(g); g.connect(masterGain);
-                src.start(now, Math.random() * 0.5, 0.07);
-
-                const th = audioCtx.createOscillator();
-                const tg = audioCtx.createGain();
-                th.type = 'sine';
-                th.frequency.setValueAtTime(onGrass ? 95 : 135, now);
-                th.frequency.exponentialRampToValueAtTime(48, now + 0.055);
-                tg.gain.setValueAtTime(0.055, now);
-                tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
-                th.connect(tg); tg.connect(masterGain);
-                th.start(now); th.stop(now + 0.065);
-            }
-            function playCrash() {
-                if (muted || !audioCtx || !masterGain || !noiseBuf) return;
-                const now = audioCtx.currentTime;
-                // صوت فرامل سريعة
-                const scr = audioCtx.createOscillator();
-                const sg = audioCtx.createGain();
-                scr.type = 'sawtooth';
-                scr.frequency.setValueAtTime(1450, now);
-                scr.frequency.exponentialRampToValueAtTime(520, now + 0.16);
-                const sf = audioCtx.createBiquadFilter();
-                sf.type = 'bandpass'; sf.frequency.value = 1200; sf.Q.value = 4;
-                sg.gain.setValueAtTime(0.08, now);
-                sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-                scr.connect(sf); sf.connect(sg); sg.connect(masterGain);
-                scr.start(now); scr.stop(now + 0.2);
-
-                // خبطة تقيلة
-                const boom = audioCtx.createOscillator();
-                const bg = audioCtx.createGain();
-                boom.type = 'sine';
-                boom.frequency.setValueAtTime(145, now + 0.03);
-                boom.frequency.exponentialRampToValueAtTime(28, now + 0.34);
-                bg.gain.setValueAtTime(0.45, now + 0.03);
-                bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
-                boom.connect(bg); bg.connect(masterGain);
-                boom.start(now + 0.03); boom.stop(now + 0.38);
-
-                // صوت صاج/تحطم
-                const n = audioCtx.createBufferSource();
-                n.buffer = noiseBuf;
-                const nf = audioCtx.createBiquadFilter();
-                nf.type = 'bandpass'; nf.frequency.setValueAtTime(980, now + 0.02);
-                nf.frequency.exponentialRampToValueAtTime(240, now + 0.36);
-                nf.Q.value = 0.85;
-                const ng = audioCtx.createGain();
-                ng.gain.setValueAtTime(0.36, now + 0.02);
-                ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
-                n.connect(nf); nf.connect(ng); ng.connect(masterGain);
-                n.start(now + 0.02, 0, 0.42);
-            }
-            function playWin() {
-                if (muted || !audioCtx || !masterGain) return;
-                const now = audioCtx.currentTime;
-                const notes = [
-                    [523.25, 0.00, 0.18],
-                    [659.25, 0.09, 0.18],
-                    [783.99, 0.18, 0.20],
-                    [1046.5, 0.28, 0.40],
-                    [783.99, 0.46, 0.16],
-                    [1046.5, 0.56, 0.52]
-                ];
-                notes.forEach(([freq, off, dur]) => {
-                    const t0 = now + off;
-                    const o1 = audioCtx.createOscillator();
-                    const o2 = audioCtx.createOscillator();
-                    const g = audioCtx.createGain();
-                    o1.type = 'triangle'; o1.frequency.setValueAtTime(freq, t0);
-                    o2.type = 'sine'; o2.frequency.setValueAtTime(freq * 2, t0);
-                    const hg = audioCtx.createGain(); hg.gain.value = 0.25;
-                    g.gain.setValueAtTime(0.0001, t0);
-                    g.gain.linearRampToValueAtTime(0.22, t0 + 0.02);
-                    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-                    o1.connect(g); o2.connect(hg); hg.connect(g); g.connect(masterGain);
-                    o1.start(t0); o2.start(t0);
-                    o1.stop(t0 + dur + 0.03); o2.stop(t0 + dur + 0.03);
-                });
-            }
-
-            // ---------------- خامات الأسفلت والعشب ----------------
-            function makeAsphaltPattern() {
-                const off = document.createElement('canvas');
-                off.width = 160; off.height = 160;
-                const o = off.getContext('2d');
-                o.fillStyle = '#333840';
-                o.fillRect(0, 0, 160, 160);
-                for (let i = 0; i < 650; i++) {
-                    const v = 36 + Math.floor(Math.random() * 44);
-                    o.fillStyle = `rgba(${v},${v + 2},${v + 6},${0.22 + Math.random() * 0.25})`;
-                    o.fillRect(Math.random() * 160, Math.random() * 160, 1 + Math.random() * 1.4, 1 + Math.random() * 1.4);
-                }
-                o.strokeStyle = 'rgba(20,22,26,0.32)';
-                o.lineWidth = 0.8;
-                for (let i = 0; i < 3; i++) {
-                    o.beginPath();
-                    let sx = Math.random() * 160, sy = Math.random() * 160;
-                    o.moveTo(sx, sy);
-                    for (let k = 0; k < 4; k++) { sx += (Math.random() - 0.5) * 26; sy += (Math.random() - 0.5) * 18; o.lineTo(sx, sy); }
-                    o.stroke();
-                }
-                return ctx.createPattern(off, 'repeat');
-            }
-            function makeGrassPattern() {
-                const off = document.createElement('canvas');
-                off.width = 128; off.height = 128;
-                const o = off.getContext('2d');
-                o.fillStyle = '#3f8743';
-                o.fillRect(0, 0, 128, 128);
-                o.fillStyle = 'rgba(255,255,255,0.05)';
-                for (let x = 0; x < 128; x += 32) o.fillRect(x, 0, 16, 128);
-                for (let i = 0; i < 240; i++) {
-                    const bx = Math.random() * 128, by = Math.random() * 128;
-                    const h = 3 + Math.random() * 5;
-                    o.strokeStyle = i % 3 === 0 ? 'rgba(134,219,112,0.45)' : 'rgba(28,84,33,0.42)';
-                    o.lineWidth = 1.1;
-                    o.beginPath();
-                    o.moveTo(bx, by);
-                    o.lineTo(bx + (Math.random() - 0.5) * 4, by - h);
-                    o.stroke();
-                }
-                const flowers = ['rgba(254,249,195,0.75)', 'rgba(255,255,255,0.72)', 'rgba(253,186,116,0.65)'];
-                for (let i = 0; i < 10; i++) {
-                    o.fillStyle = flowers[i % flowers.length];
-                    o.beginPath();
-                    o.arc(Math.random() * 128, Math.random() * 128, 1.3 + Math.random() * 0.9, 0, Math.PI * 2);
-                    o.fill();
-                }
-                return ctx.createPattern(off, 'repeat');
-            }
-            const asphaltPat = makeAsphaltPattern();
-            const grassPat = makeGrassPattern();
-
-            // ---------------- توليد الحارات والعربيات بفيزيا ديناميكية ----------------
-            const LOOP = cols + 8;
-            const SEDAN_COLORS = ['#b91c1c', '#1d4ed8', '#e5e7eb', '#18181b', '#047857', '#d97706', '#475569'];
-            const MICRO_SCHEMES = [
-                { body: '#f1f5f9', stripe: '#1d4ed8' },
-                { body: '#fef3c7', stripe: '#dc2626' },
-                { body: '#e2e8f0', stripe: '#059669' },
-                { body: '#f8fafc', stripe: '#1e293b' }
-            ];
-            const TRUCK_CABS = ['#1e40af', '#dc2626', '#d97706', '#0f766e', '#e2e8f0'];
-            const TRUCK_CARGO = ['#78716c', '#92400e', '#475569', '#57534e'];
-
+            const LOOP = cols + 6, CAR_COLORS = ['#dc2626', '#2563eb', '#f59e0b', '#111827', '#e5e7eb', '#7c3aed', '#0d9488'];
             const laneData = [];
             for (let i = 0; i < lanes; i++) {
                 const dir = i % 2 === 0 ? 1 : -1;
-                const baseSp = params.speed * (0.82 + Math.random() * 0.36);
+                const sp = params.speed * (0.8 + Math.random() * 0.4);
                 const cars = [];
-                const minInitGap = Math.max(2.1, params.gap * 0.78);
-                const startX = Math.random() * 2.2;
-                let x = startX;
-                let safety = 0;
-                while (x < LOOP && safety++ < 20) {
-                    const roll = Math.random();
-                    let type = 'sedan', len = 1.42 + Math.random() * 0.14, color = SEDAN_COLORS[Math.floor(Math.random() * SEDAN_COLORS.length)], stripe = '', cargo = '';
-                    if (roll < 0.22) {
-                        type = 'truck';
-                        len = 2.25 + Math.random() * 0.28;
-                        color = TRUCK_CABS[Math.floor(Math.random() * TRUCK_CABS.length)];
-                        cargo = TRUCK_CARGO[Math.floor(Math.random() * TRUCK_CARGO.length)];
-                    } else if (roll < 0.50) {
-                        type = 'microbus';
-                        len = 1.85 + Math.random() * 0.15;
-                        const sc = MICRO_SCHEMES[Math.floor(Math.random() * MICRO_SCHEMES.length)];
-                        color = sc.body; stripe = sc.stripe;
-                    }
-                    if (cars.length && (startX + LOOP - (x + len)) < minInitGap) break;
-                    if (x + len > LOOP + 0.01 && cars.length) break;
-                    const cruiseMul = 0.88 + Math.random() * 0.24;
-                    cars.push({
-                        type, x, len, color, stripe, cargo,
-                        curSp: baseSp * cruiseMul,
-                        cruiseMul,
-                        wavePhase: Math.random() * Math.PI * 2,
-                        waveFreq: 0.7 + Math.random() * 1.1,
-                        braking: false,
-                        hornCooldown: 0.6 + Math.random() * 2.2,
-                        nearMissed: false
-                    });
-                    x += len + params.gap * (0.86 + Math.random() * 0.34);
+                let x = Math.random() * 2;
+                while (x < LOOP - 2) {
+                    const len = Math.random() < 0.3 ? 2.1 : 1.4;
+                    if (x + len + params.gap > LOOP + 0.01 && cars.length) break;
+                    cars.push({ x, len, type: len > 2 ? (Math.random() < 0.5 ? 'bus' : 'truck') : 'car', color: CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)] });
+                    x += len + params.gap * (0.95 + Math.random() * 0.25);
                 }
-                laneData.push({ dir, baseSp, cars });
+                laneData.push({ dir, sp, cars, amp: sp * 0.18, ph: Math.random() * 6.28 });
             }
+            const st = { col: Math.floor(cols / 2), row: rows - 1, fx: Math.floor(cols / 2), fy: rows - 1, face: 0, walk: 0, last: 0, t0: 0, running: false, over: false, raf: 0, prev: 0 };
+            const STEP_MS = 160, MAX_MS = 120000;
 
-            // شجيرات صغيرة للزينة بعيداً عن عمود البداية والهدية
-            const centerCol = Math.floor(cols / 2);
-            const bushes = [];
-            [0, rows - 1].forEach(r => {
-                [0.45, 1.35, cols - 1.35, cols - 0.45].forEach(cx => {
-                    if (Math.abs(cx - (centerCol + 0.5)) > 1.3) {
-                        bushes.push({ x: cx * cell, y: (r + 0.5 + (Math.random() - 0.5) * 0.25) * cell, rad: cell * (0.17 + Math.random() * 0.06) });
-                    }
-                });
-            });
-
-            // ---------------- حالة اللعبة ----------------
-            const startCol = Math.floor(cols / 2);
-            const startRow = rows - 1;
-            const STEP_MS = 160;
-            const GLIDE_SEC = 0.165;
-            const MAX_MS = 120000;
-
-            const st = {
-                col: startCol, row: startRow,
-                fx: startCol, fy: startRow,
-                moveFromX: startCol, moveFromY: startRow,
-                moveToX: startCol, moveToY: startRow,
-                moveT: 1, moving: false,
-                queuedMove: null,
-                face: 0, faceCur: 0,
-                walkPhase: 0, idleTime: 0,
-                blinkTimer: 2.2 + Math.random() * 2.5, blinkProgress: 0,
-                lookX: 0, lookY: -1,
-                lastStepAt: 0, t0: 0, prev: 0, winAt: 0,
-                phase: 'idle', // idle | playing | win | lose | stopped
-                raf: 0, endTimer: 0, pendingWin: null, notified: false,
-                shakeMag: 0, flashAlpha: 0, flashColor: '#dc2626',
-                crashPos: null, skidMarks: [], particles: [], confetti: []
+            // ---------- صوت (WebAudio مولَّد بالكود، من غير ملفات) ----------
+            let ac = null, lastHorn = 0;
+            const isMuted = () => gmLs('lk_game_mute') === '1';
+            function audio() {
+                if (isMuted()) return null;
+                try {
+                    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); }
+                    if (ac.state === 'suspended') ac.resume();
+                    return ac;
+                } catch (_) { return null; }
+            }
+            function tone(f1, f2, dur, type, vol, delay) {
+                const a = audio(); if (!a) return;
+                try {
+                    const o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + (delay || 0);
+                    o.type = type; o.frequency.setValueAtTime(f1, t0);
+                    if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+                    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+                    o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.03);
+                } catch (_) {}
+            }
+            function noise(dur, vol, lowpass) {
+                const a = audio(); if (!a) return;
+                try {
+                    const n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+                    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+                    const s = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter();
+                    f.type = 'lowpass'; f.frequency.value = lowpass || 1200; g.gain.value = vol;
+                    s.buffer = buf; s.connect(f); f.connect(g); g.connect(a.destination); s.start();
+                } catch (_) {}
+            }
+            const sfx = {
+                step() { tone(380, 230, 0.07, 'triangle', 0.12); },
+                whoosh() { noise(0.28, 0.07, 700); },
+                horn() { tone(420, 420, 0.2, 'square', 0.04); tone(335, 335, 0.2, 'square', 0.04); },
+                crash() { noise(0.4, 0.28, 1800); tone(150, 38, 0.45, 'sawtooth', 0.18); },
+                win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.16, 'sine', 0.16, i * 0.11)); }
             };
 
-            function carWorldX(c) { return c.x - 4; }
-
-            function updateCars(dt, t) {
-                for (let i = 0; i < lanes; i++) {
-                    const l = laneData[i];
-                    const n = l.cars.length;
-                    for (let j = 0; j < n; j++) {
-                        const c = l.cars[j];
-                        // حساب المسافة للعربية اللي قدامه عشان ما تتداخلش أبداً وتفرمل بسلاسة
-                        let minAhead = Infinity, aheadSp = l.baseSp;
-                        if (n > 1) {
-                            for (let k = 0; k < n; k++) {
-                                if (k === j) continue;
-                                const o = l.cars[k];
-                                const dist = l.dir > 0
-                                    ? ((o.x - (c.x + c.len)) % LOOP + LOOP) % LOOP
-                                    : ((c.x - (o.x + o.len)) % LOOP + LOOP) % LOOP;
-                                if (dist < minAhead) { minAhead = dist; aheadSp = o.curSp; }
-                            }
-                        }
-                        // تسارع وتباطؤ طبيعي موجي + سرعة إضافية أحياناً لو الطريق فاضي
-                        const surge = 1 + 0.19 * Math.sin(t * c.waveFreq + c.wavePhase);
-                        let targetSp = l.baseSp * c.cruiseMul * surge;
-                        const safeDist = 2.0;
-                        c.braking = false;
-                        if (minAhead < safeDist) {
-                            const f = clamp((minAhead - 0.55) / (safeDist - 0.55), 0.18, 1);
-                            const slowed = Math.min(targetSp, aheadSp * (0.85 + 0.18 * f));
-                            if (slowed < c.curSp - 0.12) c.braking = true;
-                            targetSp = slowed;
-                        } else if (targetSp < c.curSp - 0.32) {
-                            c.braking = true;
-                        }
-                        const accel = targetSp < c.curSp ? 5.2 : 2.6;
-                        c.curSp += (targetSp - c.curSp) * Math.min(1, dt * accel);
-                        c.curSp = clamp(c.curSp, l.baseSp * 0.42, l.baseSp * 1.52);
-
-                        c.x = ((c.x + l.dir * c.curSp * dt) % LOOP + LOOP) % LOOP;
-                        if (c.hornCooldown > 0) c.hornCooldown -= dt;
-                    }
-                }
+            // ---------- تحريك العربيات: سرعة بتتغيّر بنعومة (تسارع وتباطؤ) بنفس المعادلة في الرسم والتصادم ----------
+            const WV = 1.3;
+            function carX(c, lane, t) {
+                let x = c.x + lane.dir * (lane.sp * t + lane.amp * Math.sin(WV * t + lane.ph) / WV);
+                x = ((x % LOOP) + LOOP) % LOOP;
+                return x - 3;
             }
-
-            function findNearestCar() {
-                let bestDist = Infinity, bestCar = null, bestDir = 1, bestX = startCol, bestY = 0, bestApproaching = false;
-                const cx = st.fx + 0.5, cy = st.fy + 0.5;
-                const nowMs = performance.now();
+            function hit(t) {
                 for (let i = 0; i < lanes; i++) {
                     const row = i + 1;
+                    if (Math.abs(st.fy - row) >= 0.72) continue;
                     const l = laneData[i];
+                    const cl = st.fx + 0.18, cr = st.fx + 0.82;
                     for (const c of l.cars) {
-                        const baseDx = carWorldX(c);
-                        for (const off of [0, -LOOP, LOOP]) {
-                            const left = baseDx + off;
-                            const midX = left + c.len / 2;
-                            const midY = row + 0.5;
-                            const dist = Math.hypot(midX - cx, midY - cy);
-                            if (dist < bestDist) {
-                                bestDist = dist;
-                                bestCar = c;
-                                bestDir = l.dir;
-                                bestX = midX;
-                                bestY = midY;
-                                bestApproaching = (l.dir > 0 && midX < cx) || (l.dir < 0 && midX > cx);
-                            }
-                            // كلاكس طبيعي لما عربية تقرّب من حارة التمساح (مع فاصل زمني يمنع التداخل)
-                            if (st.phase === 'playing' && c.hornCooldown <= 0 && (nowMs - lastHornTime) > 900 && Math.abs(cy - midY) < 1.35) {
-                                const frontX = l.dir > 0 ? left + c.len : left;
-                                const dxFront = (cx - frontX) * l.dir;
-                                if (dxFront > 0.35 && dxFront < 2.9 && Math.random() < 0.045) {
-                                    playHorn(c.type, clamp(1 - dist / 4.2, 0, 1));
-                                    c.hornCooldown = 2.6 + Math.random() * 2.5;
-                                    lastHornTime = nowMs;
-                                }
-                            }
-                            // إحساس خفيف لما عربية تعدّي جنب التمساح بشعرة
-                            if (st.phase === 'playing' && !c.nearMissed && Math.abs(cy - midY) < 0.85 && dist < 1.25 && dist > 0.82 && Math.abs(cx - midX) < c.len * 0.6) {
-                                c.nearMissed = true;
-                                if (c.type === 'truck') st.shakeMag = Math.max(st.shakeMag, 1.8);
-                                vibrate(18);
-                            } else if (c.nearMissed && dist > 3.2) {
-                                c.nearMissed = false;
-                            }
-                        }
+                        const x = carX(c, l, t);
+                        if (cr > x + 0.05 && cl < x + c.len - 0.05) return true;
+                        const x2 = x - LOOP;
+                        if (cr > x2 + 0.05 && cl < x2 + c.len - 0.05) return true;
                     }
                 }
-                return { bestDist, bestCar, bestDir, bestX, bestY, bestApproaching };
+                return false;
             }
 
-            function hitTest() {
-                const cl = st.fx + 0.22, cr = st.fx + 0.78;
-                for (let i = 0; i < lanes; i++) {
-                    const row = i + 1;
-                    if (Math.abs(st.fy - row) >= 0.62) continue;
-                    const l = laneData[i];
-                    for (const c of l.cars) {
-                        const base = carWorldX(c);
-                        for (const off of [0, -LOOP, LOOP]) {
-                            const x = base + off;
-                            if (cr > x + 0.08 && cl < x + c.len - 0.08) {
-                                return { car: c, dir: l.dir, row, carLeft: x };
-                            }
-                        }
+            // ---------- خلفية ثابتة بتترسم مرة واحدة ----------
+            const bg = document.createElement('canvas');
+            bg.width = canvas.width; bg.height = canvas.height;
+            (function buildBg() {
+                const b = bg.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0);
+                const grass = (y) => {
+                    const g = b.createLinearGradient(0, y, 0, y + cell);
+                    g.addColorStop(0, '#86cf84'); g.addColorStop(1, '#5aa95e');
+                    b.fillStyle = g; b.fillRect(0, y, cssW, cell);
+                    for (let k = 0; k < cols * 7; k++) {
+                        const gx = Math.random() * cssW, gy = y + cell * 0.1 + Math.random() * cell * 0.85;
+                        b.strokeStyle = Math.random() < 0.5 ? 'rgba(34,100,48,.5)' : 'rgba(200,245,175,.5)';
+                        b.lineWidth = 1; b.beginPath(); b.moveTo(gx, gy); b.lineTo(gx + (Math.random() - 0.5) * 3, gy - cell * 0.13); b.stroke();
                     }
-                }
-                return null;
-            }
-
-            // ---------------- المؤثرات البصرية (غبار، شرار، فرامل، كونفيتي) ----------------
-            function spawnStepDust(gx, gy) {
-                const onGrass = gy === 0 || gy === rows - 1;
-                const cx = (gx + 0.5) * cell, cy = (gy + 0.55) * cell;
-                for (let i = 0; i < 4; i++) {
-                    const ang = Math.random() * Math.PI * 2;
-                    const sp = 14 + Math.random() * 24;
-                    st.particles.push({
-                        x: cx + (Math.random() - 0.5) * cell * 0.25,
-                        y: cy + (Math.random() - 0.5) * cell * 0.18,
-                        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
-                        r: 2.2 + Math.random() * 2.6,
-                        life: 0, maxLife: 0.36 + Math.random() * 0.18,
-                        color: onGrass ? 'rgba(134,239,172,0.7)' : 'rgba(203,213,225,0.55)'
+                    ['#fde047', '#f9a8d4', '#ffffff'].forEach((col, k) => {
+                        for (let n = 0; n < 2; n++) { b.fillStyle = col; b.beginPath(); b.arc(Math.random() * cssW, y + cell * (0.15 + Math.random() * 0.7), 1.6, 0, 7); b.fill(); }
                     });
-                }
-            }
-            function spawnCrashFx(hitInfo) {
-                const cx = (st.fx + 0.5) * cell, cy = (st.fy + 0.5) * cell;
-                st.crashPos = { x: cx, y: cy, r: 0 };
-                // آثار فرامل على الأسفلت
-                for (const dy of [-cell * 0.18, cell * 0.18]) {
-                    st.skidMarks.push({
-                        x1: cx - hitInfo.dir * cell * 0.9,
-                        x2: cx + hitInfo.dir * cell * 0.15,
-                        y: (hitInfo.row + 0.5) * cell + dy
-                    });
-                }
-                for (let i = 0; i < 24; i++) {
-                    const ang = Math.random() * Math.PI * 2;
-                    const sp = 45 + Math.random() * 145;
-                    const isSpark = i < 14;
-                    st.particles.push({
-                        x: cx, y: cy,
-                        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
-                        r: isSpark ? 2 + Math.random() * 2.2 : 5 + Math.random() * 5,
-                        life: 0, maxLife: isSpark ? 0.35 + Math.random() * 0.25 : 0.55 + Math.random() * 0.25,
-                        color: isSpark ? (i % 2 ? '#fde047' : '#fb923c') : 'rgba(148,163,184,0.65)',
-                        spark: isSpark
-                    });
-                }
-            }
-            function spawnWinConfetti() {
-                const gx = (startCol + 0.5) * cell, gy = cell * 0.48;
-                const colors = ['#f59e0b', '#ef4444', '#10b981', '#38bdf8', '#fde047', '#ffffff', '#a855f7'];
-                for (let i = 0; i < 65; i++) {
-                    const ang = -Math.PI * 0.95 + Math.random() * Math.PI * 1.9;
-                    const sp = 70 + Math.random() * 210;
-                    st.confetti.push({
-                        x: gx, y: gy,
-                        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 95,
-                        w: 4 + Math.random() * 4.5, h: 3 + Math.random() * 4,
-                        rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 14,
-                        color: colors[i % colors.length],
-                        life: 0, maxLife: 1.05 + Math.random() * 0.55
-                    });
-                }
-            }
-
-            // ---------------- الرسم (الطريق، الهدايا، العربيات، التمساح) ----------------
-            function drawRoadAndGround(t) {
-                // 1. صف الهدف (عشب + رصيف علوي)
-                ctx.fillStyle = grassPat;
-                ctx.fillRect(0, 0, cssW, cell);
-                const topGrad = ctx.createLinearGradient(0, 0, 0, cell);
-                topGrad.addColorStop(0, 'rgba(0,0,0,0.22)');
-                topGrad.addColorStop(0.75, 'rgba(0,0,0,0)');
-                ctx.fillStyle = topGrad;
-                ctx.fillRect(0, 0, cssW, cell);
-
-                // حجر خطوات بيقود للهدية
-                for (let k = 0; k < 2; k++) {
-                    ctx.fillStyle = 'rgba(226,232,240,0.45)';
-                    rr((startCol + 0.3) * cell, cell * (0.68 + k * 0.14), cell * 0.4, cell * 0.08, 3);
-                    ctx.fill();
-                }
-
-                // 2. الطريق (أسفلت بخامة حقيقية + أثار كاوتش)
-                const roadY = cell, roadH = lanes * cell;
-                ctx.fillStyle = asphaltPat;
-                ctx.fillRect(0, roadY, cssW, roadH);
-
+                };
+                grass(0); grass((rows - 1) * cell);
                 for (let i = 0; i < lanes; i++) {
                     const y = (i + 1) * cell;
-                    if (i % 2 === 1) { ctx.fillStyle = 'rgba(15,23,42,0.13)'; ctx.fillRect(0, y, cssW, cell); }
-                    // أثار كاوتش خفيفة في وسط الحارة
-                    ctx.fillStyle = 'rgba(0,0,0,0.11)';
-                    ctx.fillRect(0, y + cell * 0.22, cssW, cell * 0.15);
-                    ctx.fillRect(0, y + cell * 0.63, cssW, cell * 0.15);
-
-                    // أسهم اتجاه باهتة على أطراف الطريق
-                    const l = laneData[i];
-                    ctx.fillStyle = 'rgba(255,255,255,0.13)';
-                    const arrowY = y + cell * 0.5;
-                    [0.14, 0.86].forEach(frac => {
-                        const ax = cssW * frac;
-                        ctx.beginPath();
-                        if (l.dir > 0) {
-                            ctx.moveTo(ax - 7, arrowY - 5); ctx.lineTo(ax + 6, arrowY); ctx.lineTo(ax - 7, arrowY + 5);
-                        } else {
-                            ctx.moveTo(ax + 7, arrowY - 5); ctx.lineTo(ax - 6, arrowY); ctx.lineTo(ax + 7, arrowY + 5);
-                        }
-                        ctx.closePath(); ctx.fill();
-                    });
-
-                    // عبور مشاة باهت في نص الشارع يوجّه العين للهدية
-                    ctx.fillStyle = 'rgba(241,245,249,0.08)';
-                    ctx.fillRect(startCol * cell + cell * 0.1, y + cell * 0.14, cell * 0.8, cell * 0.72);
-
-                    // خطوط فصل الحارات
+                    const g = b.createLinearGradient(0, y, 0, y + cell);
+                    g.addColorStop(0, '#3d434b'); g.addColorStop(1, '#30353c');
+                    b.fillStyle = g; b.fillRect(0, y, cssW, cell);
+                    for (let k = 0; k < cols * 10; k++) {
+                        b.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.18)';
+                        b.fillRect(Math.random() * cssW, y + Math.random() * cell, 1 + Math.random() * 2, 1 + Math.random() * 1.5);
+                    }
                     if (i < lanes - 1) {
-                        const ly = y + cell;
-                        if (i === Math.floor((lanes - 1) / 2)) {
-                            ctx.strokeStyle = 'rgba(250,204,21,0.58)';
-                            ctx.lineWidth = 1.6;
-                            ctx.beginPath();
-                            ctx.moveTo(0, ly - 2); ctx.lineTo(cssW, ly - 2);
-                            ctx.moveTo(0, ly + 2); ctx.lineTo(cssW, ly + 2);
-                            ctx.stroke();
-                        } else {
-                            ctx.strokeStyle = 'rgba(248,250,252,0.40)';
-                            ctx.setLineDash([cell * 0.34, cell * 0.28]);
-                            ctx.lineWidth = 1.8;
-                            ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(cssW, ly); ctx.stroke();
-                            ctx.setLineDash([]);
-                        }
+                        b.strokeStyle = 'rgba(255,255,255,.55)'; b.lineWidth = 2; b.setLineDash([cell * 0.38, cell * 0.28]);
+                        b.beginPath(); b.moveTo(0, y + cell); b.lineTo(cssW, y + cell); b.stroke(); b.setLineDash([]);
                     }
                 }
-
-                // 3. الرصيف العلوي والسفلي (لمسة 3D بالضل)
-                const curbH = Math.max(6, cell * 0.13);
-                const drawCurb = (y, shadowDir) => {
-                    const segW = Math.max(18, cell * 0.42);
-                    for (let x = 0, k = 0; x < cssW; x += segW, k++) {
-                        ctx.fillStyle = k % 2 === 0 ? '#cbd5e1' : '#991b1b';
-                        ctx.fillRect(x, y, segW, curbH);
-                        ctx.fillStyle = 'rgba(255,255,255,0.28)';
-                        ctx.fillRect(x, y, segW, 1.8);
-                    }
-                    // ظل الرصيف على الأسفلت (عمق)
-                    const sh = ctx.createLinearGradient(0, shadowDir > 0 ? y + curbH : y - curbH * 1.4, 0, shadowDir > 0 ? y + curbH * 2.5 : y);
-                    if (shadowDir > 0) {
-                        sh.addColorStop(0, 'rgba(0,0,0,0.42)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
-                        ctx.fillStyle = sh; ctx.fillRect(0, y + curbH, cssW, curbH * 1.5);
-                    } else {
-                        sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.34)');
-                        ctx.fillStyle = sh; ctx.fillRect(0, y - curbH * 1.4, cssW, curbH * 1.4);
-                    }
-                };
-
-                // 4. صف البداية (عشب + رصيف سفلي)
-                const botY = (rows - 1) * cell;
-                ctx.fillStyle = grassPat;
-                ctx.fillRect(0, botY, cssW, cell);
-                drawCurb(cell - curbH, 1);
-                drawCurb(botY, -1);
-
-                // إضاءة أعمدة نور خفيفة على جوانب الشارع
-                const lampCols = [0.06, 0.94];
-                lampCols.forEach(fx => {
-                    [roadY + roadH * 0.25, roadY + roadH * 0.75].forEach(ly => {
-                        const lg = ctx.createRadialGradient(cssW * fx, ly, 2, cssW * fx, ly, cell * 1.9);
-                        lg.addColorStop(0, 'rgba(254,243,199,0.14)');
-                        lg.addColorStop(1, 'rgba(254,243,199,0)');
-                        ctx.fillStyle = lg;
-                        ctx.fillRect(0, roadY, cssW, roadH);
-                    });
+                // أرصفة + ظل خفيف
+                [cell, (lanes + 1) * cell].forEach((yy, k) => {
+                    b.fillStyle = '#d6dadf'; b.fillRect(0, k ? yy : yy - 4, cssW, 4);
+                    const sh = b.createLinearGradient(0, k ? yy + 4 : yy - 4 - 10, 0, k ? yy + 14 : yy - 4);
+                    sh.addColorStop(k ? 0 : 1, 'rgba(0,0,0,.28)'); sh.addColorStop(k ? 1 : 0, 'rgba(0,0,0,0)');
+                    b.fillStyle = sh; b.fillRect(0, k ? yy + 4 : yy - 14, cssW, 10);
                 });
+            })();
 
-                // شجيرات صغيرة ثلاثية الأبعاد على العشب
-                bushes.forEach(b => {
-                    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-                    ctx.beginPath(); ctx.ellipse(b.x + 3, b.y + 4, b.rad, b.rad * 0.78, 0, 0, Math.PI * 2); ctx.fill();
-                    const bg = ctx.createRadialGradient(b.x - b.rad * 0.3, b.y - b.rad * 0.35, b.rad * 0.15, b.x, b.y, b.rad);
-                    bg.addColorStop(0, '#4ade80'); bg.addColorStop(0.65, '#15803d'); bg.addColorStop(1, '#14532d');
-                    ctx.fillStyle = bg;
-                    ctx.beginPath(); ctx.arc(b.x, b.y, b.rad, 0, Math.PI * 2); ctx.fill();
-                });
-
-                // آثار فرامل (لو حصلت خبطة)
-                st.skidMarks.forEach(s => {
-                    ctx.strokeStyle = 'rgba(10,10,12,0.72)';
-                    ctx.lineWidth = 4;
-                    ctx.beginPath(); ctx.moveTo(s.x1, s.y); ctx.lineTo(s.x2, s.y); ctx.stroke();
-                });
-
-                // سهم بداية بسيط للتمساح
-                if (st.row === startRow && st.phase !== 'win') {
-                    ctx.strokeStyle = `rgba(255,255,255,${0.28 + 0.16 * Math.sin(t * 4)})`;
-                    ctx.lineWidth = 2;
-                    const sx = (startCol + 0.5) * cell, sy = botY + cell * 0.25;
-                    ctx.beginPath(); ctx.moveTo(sx - 6, sy + 4); ctx.lineTo(sx, sy - 2); ctx.lineTo(sx + 6, sy + 4); ctx.stroke();
-                }
-            }
-
-            function drawGift(col, row, t) {
-                const cx = (col + 0.5) * cell, cy = (row + 0.48) * cell;
-                const bob = st.phase === 'win' ? 0 : Math.sin(t * 3.8) * 2.2;
-                const pulse = 0.24 + 0.16 * Math.sin(t * 4.5);
-
-                // هالة دهبية تحت الهدية
-                const aura = ctx.createRadialGradient(cx, cy, cell * 0.08, cx, cy, cell * 0.58);
-                aura.addColorStop(0, `rgba(250,204,21,${st.phase === 'win' ? 0.65 : pulse})`);
-                aura.addColorStop(1, 'rgba(250,204,21,0)');
-                ctx.fillStyle = aura;
-                ctx.beginPath(); ctx.arc(cx, cy, cell * 0.58, 0, Math.PI * 2); ctx.fill();
-
-                if (st.phase === 'win') {
-                    // حلقة انفجار نور ذهبي لما يوصل للهدية
-                    const p = clamp((performance.now() - st.winAt) / 900, 0, 1);
-                    ctx.strokeStyle = `rgba(254,240,138,${1 - p})`;
-                    ctx.lineWidth = 5 * (1 - p);
-                    ctx.beginPath(); ctx.arc(cx, cy, cell * (0.2 + p * 1.4), 0, Math.PI * 2); ctx.stroke();
-                }
-
-                const w = cell * 0.52, h = cell * 0.44;
-                const x = cx - w / 2, y = cy - h / 2 + bob;
-                // ظل الهدية
-                ctx.fillStyle = 'rgba(0,0,0,0.34)';
-                ctx.beginPath(); ctx.ellipse(cx + 2, cy + h * 0.56, w * 0.52, h * 0.22, 0, 0, Math.PI * 2); ctx.fill();
-
-                // جسم الصندوق 3D
-                const boxG = ctx.createLinearGradient(x, y, x + w, y + h);
-                boxG.addColorStop(0, '#fbbf24'); boxG.addColorStop(1, '#d97706');
-                ctx.fillStyle = boxG;
-                rr(x, y + h * 0.2, w, h * 0.8, 4); ctx.fill();
-
-                // غطاء الصندوق
-                const lidG = ctx.createLinearGradient(x - 2, y, x + w + 2, y + h * 0.3);
-                lidG.addColorStop(0, '#fcd34d'); lidG.addColorStop(1, '#b45309');
-                ctx.fillStyle = lidG;
-                rr(x - 2.5, y + h * 0.08, w + 5, h * 0.22, 3); ctx.fill();
-
-                // الشريطة الحمرا
-                ctx.fillStyle = '#dc2626';
-                ctx.fillRect(cx - w * 0.1, y + h * 0.08, w * 0.2, h * 0.92);
-                ctx.fillStyle = '#ef4444';
-                ctx.beginPath();
-                ctx.ellipse(cx - w * 0.16, y + h * 0.06, w * 0.14, h * 0.12, -0.45, 0, Math.PI * 2);
-                ctx.ellipse(cx + w * 0.16, y + h * 0.06, w * 0.14, h * 0.12, 0.45, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            function drawCar(dx, row, car, dir) {
-                const w = car.len * cell;
-                if (dx * cell + w < -cell || dx * cell > cssW + cell) return;
-                const h = car.type === 'truck' ? cell * 0.70 : car.type === 'microbus' ? cell * 0.66 : cell * 0.60;
-                const cx = dx * cell + w / 2, cy = row * cell + cell / 2;
-
-                // 1. ظل أرضي ثابت الاتجاه (لمسة 3D)
-                ctx.fillStyle = 'rgba(0,0,0,0.40)';
-                rr(cx - w / 2 + 3.5, cy - h / 2 + 5, w, h, 8);
-                ctx.fill();
-
+            function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+            function drawCar(x, y, len, c, dir) {
+                const w = len * cell, h = cell * 0.62;
                 ctx.save();
-                ctx.translate(cx, cy);
-                if (dir < 0) ctx.scale(-1, 1);
-
-                // 2. مخروط النور الأمامي
-                const coneLen = cell * (car.type === 'truck' ? 1.15 : 0.95);
-                const lg = ctx.createLinearGradient(w / 2, 0, w / 2 + coneLen, 0);
-                lg.addColorStop(0, 'rgba(254,249,195,0.34)');
-                lg.addColorStop(1, 'rgba(254,249,195,0)');
-                ctx.fillStyle = lg;
-                ctx.beginPath();
-                ctx.moveTo(w / 2 - 1, -h * 0.36);
-                ctx.lineTo(w / 2 + coneLen, -h * 0.72);
-                ctx.lineTo(w / 2 + coneLen, h * 0.72);
-                ctx.lineTo(w / 2 - 1, h * 0.36);
-                ctx.closePath(); ctx.fill();
-
-                // هالة فرامل حمرا لو العربية بتبطئ
-                if (car.braking) {
-                    const bg = ctx.createRadialGradient(-w / 2 - 2, 0, 2, -w / 2 - 2, 0, h * 0.78);
-                    bg.addColorStop(0, 'rgba(239,68,68,0.52)');
-                    bg.addColorStop(1, 'rgba(239,68,68,0)');
-                    ctx.fillStyle = bg;
-                    ctx.beginPath(); ctx.arc(-w / 2 - 2, 0, h * 0.78, 0, Math.PI * 2); ctx.fill();
-                }
-
-                // 3. كاوتش بارز بسيط
-                ctx.fillStyle = '#09090b';
-                const whW = w * 0.14, whH = 3.2;
-                [w * 0.24, -w * 0.30].forEach(wx => {
-                    ctx.fillRect(wx - whW / 2, -h / 2 - 1.6, whW, whH);
-                    ctx.fillRect(wx - whW / 2, h / 2 - whH + 1.6, whW, whH);
-                });
-
-                if (car.type === 'sedan') {
-                    // جسم ملاكي ميتاليك
-                    const bodyG = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
-                    bodyG.addColorStop(0, shade(car.color, 34));
-                    bodyG.addColorStop(0.5, car.color);
-                    bodyG.addColorStop(1, shade(car.color, -38));
-                    ctx.fillStyle = bodyG;
-                    rr(-w / 2, -h / 2, w, h, h * 0.26); ctx.fill();
-
-                    // مرايات جانبية
-                    ctx.fillStyle = shade(car.color, -25);
-                    ctx.fillRect(w * 0.16, -h / 2 - 3, 4.5, 3.5);
-                    ctx.fillRect(w * 0.16, h / 2 - 0.5, 4.5, 3.5);
-
-                    // زجاج أمامي وخلفي مع لمعة
-                    ctx.fillStyle = '#0f172a';
-                    rr(w * 0.06, -h * 0.37, w * 0.21, h * 0.74, 3.5); ctx.fill();
-                    rr(-w * 0.33, -h * 0.35, w * 0.15, h * 0.70, 3); ctx.fill();
-                    ctx.fillStyle = 'rgba(186,230,253,0.32)';
-                    ctx.beginPath(); ctx.moveTo(w * 0.11, -h * 0.34); ctx.lineTo(w * 0.19, -h * 0.34); ctx.lineTo(w * 0.12, h * 0.34); ctx.lineTo(w * 0.07, h * 0.34); ctx.closePath(); ctx.fill();
-
-                    // السقف
-                    const roofG = ctx.createLinearGradient(0, -h * 0.33, 0, h * 0.33);
-                    roofG.addColorStop(0, shade(car.color, 48));
-                    roofG.addColorStop(1, shade(car.color, 5));
-                    ctx.fillStyle = roofG;
-                    rr(-w * 0.22, -h * 0.34, w * 0.31, h * 0.68, 4); ctx.fill();
-
-                    // خطوط كبوت
-                    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-                    ctx.lineWidth = 1;
-                    ctx.beginPath(); ctx.moveTo(w * 0.29, -h * 0.2); ctx.lineTo(w * 0.44, -h * 0.14);
-                    ctx.moveTo(w * 0.29, h * 0.2); ctx.lineTo(w * 0.44, h * 0.14); ctx.stroke();
-
-                } else if (car.type === 'microbus') {
-                    // ميكروباص مصري بشريط ملون وشبكة سقف
-                    const bodyG = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
-                    bodyG.addColorStop(0, '#ffffff');
-                    bodyG.addColorStop(0.5, car.color);
-                    bodyG.addColorStop(1, shade(car.color, -26));
-                    ctx.fillStyle = bodyG;
-                    rr(-w / 2, -h / 2, w, h, 7); ctx.fill();
-
-                    // شريط جانبي مميز
-                    ctx.fillStyle = car.stripe;
-                    ctx.fillRect(-w * 0.46, -h / 2 + 1.5, w * 0.88, 3.2);
-                    ctx.fillRect(-w * 0.46, h / 2 - 4.7, w * 0.88, 3.2);
-
-                    // زجاج بانورامي واسع
-                    ctx.fillStyle = '#0f172a';
-                    rr(w * 0.26, -h * 0.40, w * 0.16, h * 0.80, 3); ctx.fill();
-                    ctx.fillStyle = 'rgba(186,230,253,0.34)';
-                    ctx.fillRect(w * 0.30, -h * 0.36, w * 0.05, h * 0.72);
-
-                    // سقف مرتفع + قضبان حمل الشنط
-                    ctx.fillStyle = shade(car.color, 18);
-                    rr(-w * 0.42, -h * 0.39, w * 0.68, h * 0.78, 5); ctx.fill();
-                    ctx.strokeStyle = 'rgba(51,65,85,0.45)';
-                    ctx.lineWidth = 1.4;
-                    for (let r = -0.30; r <= 0.14; r += 0.14) {
-                        ctx.beginPath(); ctx.moveTo(w * r, -h * 0.33); ctx.lineTo(w * r, h * 0.33); ctx.stroke();
-                    }
-                    // مرايات جانبية
-                    ctx.fillStyle = '#1f2937';
-                    ctx.fillRect(w * 0.34, -h / 2 - 3.5, 4, 4);
-                    ctx.fillRect(w * 0.34, h / 2 - 0.5, 4, 4);
-
+                ctx.translate(x * cell + w / 2, y * cell + cell / 2); ctx.scale(dir, 1);
+                ctx.fillStyle = 'rgba(0,0,0,.3)'; rr(-w / 2 + 2, -h / 2 + 4, w, h, 8); ctx.fill();          // ضل
+                const wheel = (wx) => { ctx.fillStyle = '#0b0d10'; rr(wx - 5, -h / 2 - 2, 10, 4.5, 2); ctx.fill(); rr(wx - 5, h / 2 - 2.5, 10, 4.5, 2); ctx.fill(); };
+                if (c.type === 'bus') {
+                    [-0.3, 0.3].forEach(k => wheel(w * k));
+                    ctx.fillStyle = '#f3f4f6'; rr(-w / 2, -h / 2, w, h, 7); ctx.fill();
+                    ctx.fillStyle = c.color; ctx.fillRect(-w / 2 + 3, -2, w - 6, 4);                        // شريط ملوّن
+                    ctx.fillStyle = '#1e3a5f';
+                    for (let k = 0; k < 4; k++) { rr(-w / 2 + w * (0.08 + k * 0.17), -h / 2 + 3, w * 0.13, h * 0.22, 2); ctx.fill(); rr(-w / 2 + w * (0.08 + k * 0.17), h / 2 - 3 - h * 0.22, w * 0.13, h * 0.22, 2); ctx.fill(); }
+                    ctx.fillStyle = '#9ed3f0'; rr(w * 0.34, -h / 2 + 3, w * 0.11, h - 6, 3); ctx.fill();    // الازاز الأمامي
+                    ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(-w / 2 + 3, -h / 2 + 2, w - 6, h * 0.16, 4); ctx.fill();
+                } else if (c.type === 'truck') {
+                    [-0.32, -0.12, 0.3].forEach(k => wheel(w * k));
+                    ctx.fillStyle = '#d9dde2'; rr(-w / 2, -h / 2 + 1, w * 0.64, h - 2, 4); ctx.fill();       // صندوق
+                    ctx.strokeStyle = 'rgba(0,0,0,.15)'; ctx.lineWidth = 1;
+                    for (let k = 1; k < 5; k++) { ctx.beginPath(); ctx.moveTo(-w / 2 + w * 0.64 * k / 5, -h / 2 + 3); ctx.lineTo(-w / 2 + w * 0.64 * k / 5, h / 2 - 3); ctx.stroke(); }
+                    ctx.fillStyle = c.color; rr(w * 0.16, -h / 2 + 1, w * 0.34, h - 2, 6); ctx.fill();         // الكابينة
+                    ctx.fillStyle = '#9ed3f0'; rr(w * 0.36, -h / 2 + 4, w * 0.1, h - 8, 3); ctx.fill();
+                    ctx.fillStyle = 'rgba(255,255,255,.2)'; rr(w * 0.18, -h / 2 + 2, w * 0.2, h * 0.3, 4); ctx.fill();
                 } else {
-                    // عربية نقل (كابينة أمامية + صندوق خلفي)
-                    const cargoW = w * 0.67, cabW = w * 0.28;
-                    const cargoX = -w / 2, cabX = w / 2 - cabW;
-
-                    // الشاسيه بين الكابينة والصندوق
-                    ctx.fillStyle = '#111827';
-                    ctx.fillRect(cargoX + cargoW - 3, -h * 0.30, 8, h * 0.60);
-
-                    // الصندوق الخلفي مع أضلاع معدنية
-                    const cg = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
-                    cg.addColorStop(0, shade(car.cargo, 22));
-                    cg.addColorStop(0.5, car.cargo);
-                    cg.addColorStop(1, shade(car.cargo, -28));
-                    ctx.fillStyle = cg;
-                    rr(cargoX, -h / 2, cargoW, h, 4); ctx.fill();
-                    ctx.strokeStyle = 'rgba(0,0,0,0.28)';
-                    ctx.lineWidth = 1.4;
-                    for (let i = 1; i < 6; i++) {
-                        const rx = cargoX + (cargoW / 6) * i;
-                        ctx.beginPath(); ctx.moveTo(rx, -h * 0.45); ctx.lineTo(rx, h * 0.45); ctx.stroke();
-                    }
-                    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-                    ctx.strokeRect(cargoX + 2, -h * 0.42, cargoW - 4, h * 0.84);
-
-                    // الكابينة الأمامية
-                    const bg = ctx.createLinearGradient(0, -h * 0.44, 0, h * 0.44);
-                    bg.addColorStop(0, shade(car.color, 30));
-                    bg.addColorStop(0.5, car.color);
-                    bg.addColorStop(1, shade(car.color, -32));
-                    ctx.fillStyle = bg;
-                    rr(cabX, -h * 0.44, cabW, h * 0.88, 6); ctx.fill();
-
-                    // زجاج الكابينة
-                    ctx.fillStyle = '#0f172a';
-                    rr(cabX + cabW * 0.42, -h * 0.37, cabW * 0.40, h * 0.74, 3); ctx.fill();
-                    ctx.fillStyle = 'rgba(186,230,253,0.34)';
-                    ctx.fillRect(cabX + cabW * 0.50, -h * 0.33, cabW * 0.14, h * 0.66);
-
-                    // فوانيس سقف برتقالية للنقل
-                    ctx.fillStyle = '#f59e0b';
-                    [-0.22, 0, 0.22].forEach(fy => ctx.fillRect(cabX + cabW * 0.24, h * fy - 1.5, 2.5, 3));
-
-                    // مرايات نقل كبيرة
-                    ctx.fillStyle = '#1f2937';
-                    ctx.fillRect(cabX + cabW * 0.58, -h * 0.44 - 3.5, 5, 3.8);
-                    ctx.fillRect(cabX + cabW * 0.58, h * 0.44 - 0.3, 5, 3.8);
+                    [-0.27, 0.27].forEach(k => wheel(w * k));
+                    ctx.fillStyle = c.color; rr(-w / 2, -h / 2, w, h, 9); ctx.fill();
+                    ctx.fillStyle = 'rgba(255,255,255,.2)'; rr(-w / 2 + 3, -h / 2 + 2, w - 6, h * 0.34, 7); ctx.fill();   // لمعة
+                    ctx.fillStyle = 'rgba(0,0,0,.28)'; rr(-w * 0.24, -h / 2 + 3, w * 0.46, h - 6, 6); ctx.fill();         // الكابينة
+                    ctx.fillStyle = '#9ed3f0'; rr(w * 0.12, -h / 2 + 4, w * 0.13, h - 8, 3); ctx.fill();                  // أمامي
+                    ctx.fillStyle = '#7fb4d3'; rr(-w * 0.33, -h / 2 + 4, w * 0.09, h - 8, 3); ctx.fill();                 // خلفي
+                    ctx.fillStyle = c.color; rr(-w * 0.17, -h / 2 + 5, w * 0.27, h - 10, 4); ctx.fill();                  // السقف
+                    ctx.fillStyle = 'rgba(255,255,255,.22)'; rr(-w * 0.15, -h / 2 + 6, w * 0.23, (h - 12) * 0.4, 3); ctx.fill();
                 }
-
-                // 4. فوانيس أمامية + إشارات خلفية/فرامل
-                ctx.fillStyle = '#fef9c3';
-                ctx.fillRect(w / 2 - 2.5, -h * 0.34, 3, 5.2);
-                ctx.fillRect(w / 2 - 2.5, h * 0.34 - 5.2, 3, 5.2);
-                ctx.fillStyle = car.braking ? '#ff2a2a' : '#991b1b';
-                ctx.fillRect(-w / 2 - 0.5, -h * 0.35, 3.2, 5.5);
-                ctx.fillRect(-w / 2 - 0.5, h * 0.35 - 5.5, 3.2, 5.5);
-
+                // كشافات وفوانيس
+                if (!lite) {
+                    ctx.fillStyle = 'rgba(255,244,180,.16)'; ctx.beginPath();
+                    ctx.moveTo(w / 2, -h * 0.3); ctx.lineTo(w / 2 + cell * 0.55, -h * 0.6); ctx.lineTo(w / 2 + cell * 0.55, h * 0.6); ctx.lineTo(w / 2, h * 0.3); ctx.fill();
+                }
+                ctx.fillStyle = '#fff3b0'; ctx.fillRect(w / 2 - 3, -h * 0.38, 3.5, 5); ctx.fillRect(w / 2 - 3, h * 0.38 - 5, 3.5, 5);
+                ctx.fillStyle = '#ef4444'; ctx.fillRect(-w / 2 - 0.5, -h * 0.38, 3, 4.5); ctx.fillRect(-w / 2 - 0.5, h * 0.38 - 4.5, 3, 4.5);
                 ctx.restore();
             }
-
-            function drawCroc(t) {
-                const s = cell, u = s / 44;
-                const cx = st.fx * s + s / 2;
-                const cy = st.fy * s + s / 2;
-                const winHop = st.phase === 'win' ? -Math.abs(Math.sin(t * 11)) * 7 : 0;
-                const wiggle = st.moving ? Math.sin(st.walkPhase) * 0.045 : 0;
-                const breathe = 1 + Math.sin(t * 3.1) * 0.022;
-
-                // نقاط الذيل المتموج (بيتلوّى أكتر وهو ماشي)
-                const tailAmp = (st.moving ? 6.4 : 2.8) * u;
-                const tailPhase = st.idleTime * 3.6 + st.walkPhase * 0.72;
-                const tailSegs = 7;
-                const tailPts = [];
-                for (let i = 0; i <= tailSegs; i++) {
-                    const f = i / tailSegs;
-                    const tx = Math.sin(tailPhase - i * 0.68) * Math.pow(f, 1.15) * tailAmp;
-                    const ty = (10.5 + f * 13.0) * u;
-                    const tw = lerp(5.8, 1.0, f) * u;
-                    tailPts.push({ x: tx, y: ty, w: tw });
-                }
-
-                // 1. دالة مساعدة لرسم مسار الديل
-                function traceTail(ox, oy) {
-                    ctx.beginPath();
-                    ctx.moveTo(tailPts[0].x - tailPts[0].w + ox, tailPts[0].y + oy);
-                    for (let i = 1; i <= tailSegs; i++) ctx.lineTo(tailPts[i].x - tailPts[i].w + ox, tailPts[i].y + oy);
-                    for (let i = tailSegs; i >= 0; i--) ctx.lineTo(tailPts[i].x + tailPts[i].w + ox, tailPts[i].y + oy);
-                    ctx.closePath();
-                }
-
-                // 2. ظل التمساح (عمق 3D)
-                ctx.save();
-                ctx.translate(cx + 3 * u, cy + 4.2 * u);
-                ctx.rotate(st.faceCur + wiggle);
-                ctx.fillStyle = 'rgba(0,0,0,0.34)';
-                traceTail(0, 0); ctx.fill();
-                ctx.beginPath(); ctx.ellipse(0, 1.8 * u, 9.6 * u, 11.4 * u, 0, 0, Math.PI * 2); ctx.fill();
-                ctx.beginPath(); ctx.ellipse(0, -11.5 * u, 7.6 * u, 6.4 * u, 0, 0, Math.PI * 2); ctx.fill();
-                rr(-4.8 * u, -21.2 * u, 9.6 * u, 12.2 * u, 4 * u); ctx.fill();
-                ctx.restore();
-
-                // 3. رسم التمساح نفسه
-                ctx.save();
-                ctx.translate(cx, cy + winHop);
-                ctx.rotate(st.faceCur + wiggle);
-
-                // الأرجل بحركة مشي متعاكسة
-                const stride = st.moving ? Math.sin(st.walkPhase) * 3.8 * u : 0;
-                const legs = [
-                    { x: -10.2 * u, y: -3.8 * u + stride, rot: -0.55 },
-                    { x: 10.2 * u, y: -3.8 * u - stride, rot: 0.55 },
-                    { x: -10.6 * u, y: 6.8 * u - stride, rot: -0.35 },
-                    { x: 10.6 * u, y: 6.8 * u + stride, rot: 0.35 }
-                ];
-                legs.forEach(lg => {
-                    ctx.save();
-                    ctx.translate(lg.x, lg.y);
-                    ctx.rotate(lg.rot);
-                    ctx.fillStyle = '#1f5e2c';
-                    ctx.beginPath(); ctx.ellipse(0, 0, 5.2 * u, 3.1 * u, 0, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = '#3b9b49';
-                    ctx.beginPath(); ctx.ellipse(0, -0.4 * u, 3.8 * u, 2.0 * u, 0, 0, Math.PI * 2); ctx.fill();
-                    // مخالب صغيرة
-                    ctx.fillStyle = '#0f2915';
-                    const side = lg.x < 0 ? -1 : 1;
-                    [-1.5, 0, 1.5].forEach(dy => {
-                        ctx.beginPath();
-                        ctx.arc(side * 4.8 * u, dy * u, 0.85 * u, 0, Math.PI * 2);
-                        ctx.fill();
-                    });
-                    ctx.restore();
+            function drawCroc(fx, fy, face, at, moving, prog) {
+                const s = cell, cx = fx * cell + s / 2, cy = fy * cell + s / 2, u = s / 40;
+                const hop = moving ? 1 + 0.15 * Math.sin(prog * Math.PI) : 1;
+                const walk = st.walk, wag = Math.sin(at * 5) * (moving ? 6 : 3.5) * u;
+                ctx.save(); ctx.translate(cx, cy);
+                ctx.fillStyle = 'rgba(0,0,0,' + (moving ? 0.16 : 0.26) + ')'; ctx.beginPath(); ctx.ellipse(2 * u, 4 * u, 14 * u, 23 * u, face, 0, 7); ctx.fill();
+                ctx.rotate(face); ctx.scale(hop, hop);
+                // رجول (بتتحرك وقت المشي)
+                [[-1, -7, 0], [1, -7, Math.PI], [-1, 9, Math.PI], [1, 9, 0]].forEach(([sd, ly, ph]) => {
+                    const sw = moving ? Math.sin(walk + ph) * 4.5 * u : 0;
+                    ctx.fillStyle = '#2a7a37'; ctx.beginPath(); ctx.ellipse(sd * 13 * u, ly * u + sw, 5.5 * u, 3.4 * u, sd * 0.5, 0, 7); ctx.fill();
+                    ctx.fillStyle = '#e8f5c8';
+                    for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.arc(sd * 17.5 * u, ly * u + sw + k * 2.2 * u, 1 * u, 0, 7); ctx.fill(); }
                 });
-
-                // الذيل المتلوّي مع قشور وحراشف
-                const tg = ctx.createLinearGradient(-5 * u, 11 * u, 5 * u, 23 * u);
-                tg.addColorStop(0, '#44ab50'); tg.addColorStop(0.5, '#2f823a'); tg.addColorStop(1, '#1c5224');
-                ctx.fillStyle = tg;
-                traceTail(0, 0); ctx.fill();
-
-                ctx.strokeStyle = 'rgba(15,48,20,0.42)';
-                ctx.lineWidth = 1.1 * u;
-                for (let i = 1; i < tailSegs; i++) {
-                    const p = tailPts[i];
-                    ctx.beginPath();
-                    ctx.moveTo(p.x - p.w * 0.9, p.y);
-                    ctx.lineTo(p.x + p.w * 0.9, p.y);
-                    ctx.stroke();
-                    // نتوءات الضهر على الذيل
-                    ctx.fillStyle = '#1b5022';
-                    ctx.beginPath(); ctx.ellipse(p.x, p.y, 1.5 * u, 2.1 * u, 0, 0, Math.PI * 2); ctx.fill();
+                // ديل بيتلوّى
+                const tg = ctx.createLinearGradient(0, 8 * u, 0, 30 * u); tg.addColorStop(0, '#3f9b4a'); tg.addColorStop(1, '#2b7a37');
+                ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(-6 * u, 8 * u);
+                ctx.quadraticCurveTo(-4 * u + wag, 20 * u, wag * 1.8, 31 * u); ctx.quadraticCurveTo(4 * u + wag, 20 * u, 6 * u, 8 * u); ctx.fill();
+                // جسم بتدرّج
+                const bgd = ctx.createRadialGradient(-3 * u, -2 * u, 2 * u, 0, 3 * u, 17 * u); bgd.addColorStop(0, '#6cc46f'); bgd.addColorStop(1, '#2f8a3d');
+                ctx.fillStyle = bgd; ctx.beginPath(); ctx.ellipse(0, 2 * u, 11 * u, 15 * u, 0, 0, 7); ctx.fill();
+                // قشور الضهر
+                for (let k = 0; k < 6; k++) {
+                    const yy = (-8 + k * 4.4) * u, ww = (4.6 - k * 0.25) * u;
+                    ctx.fillStyle = '#226b30'; ctx.beginPath(); ctx.moveTo(0, yy - 2.2 * u); ctx.lineTo(ww, yy); ctx.lineTo(0, yy + 2.2 * u); ctx.lineTo(-ww, yy); ctx.fill();
+                    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.moveTo(0, yy - 2.2 * u); ctx.lineTo(ww * 0.6, yy - 0.4 * u); ctx.lineTo(0, yy); ctx.fill();
                 }
-
-                // الجسم الرئيسي مع تظليل ثلاثي الأبعاد
-                ctx.save();
-                ctx.scale(breathe, 1);
-                const bg = ctx.createRadialGradient(-2 * u, 0, 2 * u, 0, 2 * u, 12.2 * u);
-                bg.addColorStop(0, '#5fd068');
-                bg.addColorStop(0.55, '#359442');
-                bg.addColorStop(1, '#1d5625');
-                ctx.fillStyle = bg;
-                ctx.beginPath(); ctx.ellipse(0, 1.8 * u, 9.2 * u, 11.4 * u, 0, 0, Math.PI * 2); ctx.fill();
-
-                // الضلوع الجانبية (Ribs)
-                ctx.strokeStyle = 'rgba(18,62,25,0.48)';
-                ctx.lineWidth = 1.25 * u;
-                for (let r = -3.8; r <= 8.2; r += 3.0) {
-                    const span = Math.sqrt(Math.max(0.15, 1 - Math.pow((r - 1.8) / 11.4, 2))) * 8.4 * u;
-                    ctx.beginPath();
-                    ctx.moveTo(-span, r * u);
-                    ctx.quadraticCurveTo(0, (r + 1.3) * u, span, r * u);
-                    ctx.stroke();
-                }
-
-                // القشور الظهرية البارزة (Osteoderm scales)
-                [-4.2, 0, 4.2].forEach((ox, ci) => {
-                    const rowsCount = ci === 1 ? 5 : 4;
-                    for (let k = 0; k < rowsCount; k++) {
-                        const sy = (-5.0 + k * 3.5 + (ci === 1 ? -0.6 : 0.6)) * u;
-                        ctx.fillStyle = '#1d5a26';
-                        ctx.beginPath(); ctx.ellipse(ox * u, sy + 0.5 * u, 1.8 * u, 1.35 * u, 0, 0, Math.PI * 2); ctx.fill();
-                        ctx.fillStyle = ci === 1 ? '#3fb14d' : '#4ec25a';
-                        ctx.beginPath(); ctx.ellipse(ox * u, sy, 1.35 * u, 0.95 * u, 0, 0, Math.PI * 2); ctx.fill();
-                    }
+                // راس + خطم
+                ctx.fillStyle = '#4fb25b'; ctx.beginPath(); ctx.ellipse(0, -13 * u, 9 * u, 8 * u, 0, 0, 7); ctx.fill();
+                const sg = ctx.createLinearGradient(-6 * u, 0, 6 * u, 0); sg.addColorStop(0, '#47a655'); sg.addColorStop(0.5, '#62c36f'); sg.addColorStop(1, '#47a655');
+                ctx.fillStyle = sg; rr(-6 * u, -27.5 * u, 12 * u, 17 * u, 5.5 * u); ctx.fill();
+                ctx.fillStyle = '#1f5a2a'; [-2.2, 2.2].forEach(nx => { ctx.beginPath(); ctx.ellipse(nx * u, -26 * u, 0.9 * u, 1.3 * u, 0, 0, 7); ctx.fill(); });
+                ctx.strokeStyle = '#1f5a2a'; ctx.lineWidth = Math.max(1, u * 0.8); ctx.beginPath(); ctx.moveTo(-5.5 * u, -24 * u); ctx.lineTo(-5.5 * u, -14 * u); ctx.moveTo(5.5 * u, -24 * u); ctx.lineTo(5.5 * u, -14 * u); ctx.stroke();
+                ctx.fillStyle = '#fff';
+                for (let k = 0; k < 4; k++) [-1, 1].forEach(sd => { const ty = (-24 + k * 2.8) * u; ctx.beginPath(); ctx.moveTo(sd * 5.5 * u, ty); ctx.lineTo(sd * 3.9 * u, ty + 1.2 * u); ctx.lineTo(sd * 5.5 * u, ty + 2.4 * u); ctx.fill(); });
+                // عيون (برمشة كل فترة)
+                const blink = (at % 3.2) < 0.12;
+                [-5.8, 5.8].forEach(ex => {
+                    ctx.fillStyle = '#4fb25b'; ctx.beginPath(); ctx.arc(ex * u, -15 * u, 3.7 * u, 0, 7); ctx.fill();
+                    if (blink) { ctx.strokeStyle = '#1f5a2a'; ctx.lineWidth = u; ctx.beginPath(); ctx.moveTo((ex - 2.4) * u, -15 * u); ctx.lineTo((ex + 2.4) * u, -15 * u); ctx.stroke(); return; }
+                    ctx.fillStyle = '#f1f58a'; ctx.beginPath(); ctx.arc(ex * u, -15 * u, 2.8 * u, 0, 7); ctx.fill();
+                    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.ellipse(ex * u, -15.6 * u, 0.9 * u, 2.1 * u, 0, 0, 7); ctx.fill();
+                    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc((ex - 0.8) * u, -16.6 * u, 0.7 * u, 0, 7); ctx.fill();
                 });
-                ctx.restore();
-
-                // الخطم (Snout) والفك
-                const sg = ctx.createLinearGradient(-5 * u, -21 * u, 5 * u, -12 * u);
-                sg.addColorStop(0, '#5ad064'); sg.addColorStop(0.5, '#3b9b49'); sg.addColorStop(1, '#205b29');
-                ctx.fillStyle = sg;
-                rr(-4.6 * u, -21.2 * u, 9.2 * u, 12.2 * u, 3.8 * u); ctx.fill();
-
-                // أسنان بارزة بيضاء
-                ctx.fillStyle = '#ffffff';
-                [[-4.4, -18.5, -1], [-4.4, -15.2, -1], [4.4, -18.5, 1], [4.4, -15.2, 1]].forEach(([tx, ty, sgn]) => {
-                    ctx.beginPath();
-                    ctx.moveTo(tx * u, (ty - 1.1) * u);
-                    ctx.lineTo((tx + sgn * 1.9) * u, ty * u);
-                    ctx.lineTo(tx * u, (ty + 1.1) * u);
-                    ctx.closePath(); ctx.fill();
-                });
-
-                // فتحتا الأنف في مقدمة الخطم
-                ctx.fillStyle = '#143c1b';
-                ctx.beginPath(); ctx.ellipse(-1.8 * u, -19.2 * u, 0.9 * u, 1.15 * u, -0.2, 0, Math.PI * 2); ctx.fill();
-                ctx.beginPath(); ctx.ellipse(1.8 * u, -19.2 * u, 0.9 * u, 1.15 * u, 0.2, 0, Math.PI * 2); ctx.fill();
-
-                // الرأس
-                const hg = ctx.createRadialGradient(-1.5 * u, -13 * u, 1 * u, 0, -11.5 * u, 8 * u);
-                hg.addColorStop(0, '#5dd166'); hg.addColorStop(0.7, '#349241'); hg.addColorStop(1, '#1d5324');
-                ctx.fillStyle = hg;
-                ctx.beginPath(); ctx.ellipse(0, -11.5 * u, 7.6 * u, 6.2 * u, 0, 0, Math.PI * 2); ctx.fill();
-
-                // طربوش الخواجه لاكوست الصغير (بين الضهر والعينين عشان ما يغطيش العين)
-                const tasselSwing = Math.sin(tailPhase * 0.9) * 1.5 * u;
-                ctx.fillStyle = '#7f1d1d';
-                ctx.beginPath(); ctx.arc(0, -8.2 * u, 3.8 * u, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#dc2626';
-                ctx.beginPath(); ctx.arc(-0.2 * u, -8.5 * u, 3.3 * u, 0, Math.PI * 2); ctx.fill();
-                ctx.strokeStyle = '#111827';
-                ctx.lineWidth = 1.2 * u;
-                ctx.beginPath(); ctx.moveTo(0, -8.4 * u); ctx.quadraticCurveTo(2.4 * u, -7.2 * u, 3.8 * u + tasselSwing, -5.2 * u); ctx.stroke();
-
-                // العينين المتحركتين (تتابع أقرب عربية + رمشة طبيعية)
-                const blink = st.blinkProgress > 0 ? Math.sin(st.blinkProgress * Math.PI) : 0;
-                const eyeY = -12.6 * u;
-                [-4.8 * u, 4.8 * u].forEach(ex => {
-                    // جفن خارجي
-                    ctx.fillStyle = '#256b31';
-                    ctx.beginPath(); ctx.arc(ex, eyeY, 3.1 * u, 0, Math.PI * 2); ctx.fill();
-                    // بياض العين الدهبي
-                    ctx.fillStyle = '#fef08a';
-                    ctx.beginPath(); ctx.arc(ex, eyeY, 2.35 * u, 0, Math.PI * 2); ctx.fill();
-                    // البؤبؤ الرأسي المتحرك نحو أقرب عربية
-                    const px = ex + st.lookX * 0.95 * u;
-                    const py = eyeY + st.lookY * 0.95 * u;
-                    ctx.fillStyle = '#111827';
-                    ctx.beginPath(); ctx.ellipse(px, py, 0.72 * u, 1.45 * u, 0, 0, Math.PI * 2); ctx.fill();
-                    // لمعة عين
-                    ctx.fillStyle = '#ffffff';
-                    ctx.beginPath(); ctx.arc(px - 0.35 * u, py - 0.55 * u, 0.45 * u, 0, Math.PI * 2); ctx.fill();
-                    // جفن الرمش مقصوص داخل محجر العين بدقة
-                    if (blink > 0.04) {
-                        ctx.save();
-                        ctx.beginPath();
-                        ctx.arc(ex, eyeY, 2.45 * u, 0, Math.PI * 2);
-                        ctx.clip();
-                        ctx.fillStyle = '#318a3e';
-                        ctx.fillRect(ex - 2.6 * u, eyeY - 2.5 * u, 5.2 * u, 5.0 * u * blink);
-                        ctx.restore();
-                    }
-                });
-
                 ctx.restore();
             }
-
-            function drawFx(dt) {
-                // حلقة موجة الصدمة عند الخبطة
-                if (st.crashPos) {
-                    st.crashPos.r += dt * 150;
-                    const alpha = clamp(1 - st.crashPos.r / (cell * 1.4), 0, 1);
-                    if (alpha > 0) {
-                        ctx.strokeStyle = `rgba(251,146,60,${alpha})`;
-                        ctx.lineWidth = 4 * alpha;
-                        ctx.beginPath(); ctx.arc(st.crashPos.x, st.crashPos.y, st.crashPos.r, 0, Math.PI * 2); ctx.stroke();
-                    }
-                }
-                // جزيئات غبار وشرار
-                for (let i = st.particles.length - 1; i >= 0; i--) {
-                    const p = st.particles[i];
-                    p.life += dt;
-                    if (p.life >= p.maxLife) { st.particles.splice(i, 1); continue; }
-                    p.x += p.vx * dt; p.y += p.vy * dt;
-                    p.vx *= 0.92; p.vy *= 0.92;
-                    ctx.globalAlpha = clamp(1 - p.life / p.maxLife, 0, 1);
-                    ctx.fillStyle = p.color;
-                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (p.spark ? 0.9 : 1 + p.life * 1.4), 0, Math.PI * 2); ctx.fill();
-                }
-                ctx.globalAlpha = 1;
-
-                // كونفيتي الفوز
-                for (let i = st.confetti.length - 1; i >= 0; i--) {
-                    const c = st.confetti[i];
-                    c.life += dt;
-                    if (c.life >= c.maxLife) { st.confetti.splice(i, 1); continue; }
-                    c.vy += 260 * dt;
-                    c.vx *= 0.985;
-                    c.x += c.vx * dt; c.y += c.vy * dt;
-                    c.rot += c.vrot * dt;
-                    ctx.save();
-                    ctx.globalAlpha = clamp(1 - Math.pow(c.life / c.maxLife, 2), 0, 1);
-                    ctx.translate(c.x, c.y); ctx.rotate(c.rot);
-                    ctx.fillStyle = c.color;
-                    ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
-                    ctx.restore();
-                }
-
-                // ومضة خفيفة عند الخبطة أو الفوز
-                if (st.flashAlpha > 0.01) {
-                    ctx.fillStyle = st.flashColor;
-                    ctx.globalAlpha = st.flashAlpha;
-                    ctx.fillRect(0, 0, cssW, cssH);
-                    ctx.globalAlpha = 1;
-                    st.flashAlpha *= Math.pow(0.08, dt);
-                }
+            function drawGift(col, row, at) {
+                const bob = Math.sin(at * 3) * cell * 0.04;
+                const x = col * cell + cell * 0.2, y = row * cell + cell * 0.22 + bob, w = cell * 0.6, h = cell * 0.56;
+                ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(col * cell + cell / 2, row * cell + cell * 0.86, w * 0.45, cell * 0.06, 0, 0, 7); ctx.fill();
+                ctx.fillStyle = '#f59e0b'; ctx.fillRect(x, y + h * 0.28, w, h * 0.72);
+                ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x, y + h * 0.28, w * 0.25, h * 0.72);
+                ctx.fillStyle = '#dc2626'; ctx.fillRect(x + w * 0.42, y + h * 0.28, w * 0.16, h * 0.72);
+                ctx.fillRect(x - 2, y + h * 0.16, w + 4, h * 0.16);
+                ctx.beginPath(); ctx.arc(x + w * 0.38, y + h * 0.1, w * 0.12, 0, 7); ctx.arc(x + w * 0.62, y + h * 0.1, w * 0.12, 0, 7); ctx.fill();
+                if (!lite) { ctx.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * Math.sin(at * 4)) + ')'; ctx.font = (cell * 0.3) + 'px sans-serif'; ctx.fillText('✦', x + w * 0.8, y + h * 0.2); }
             }
-
-            function drawScene(t, dt) {
-                ctx.fillStyle = '#0f172a';
-                ctx.fillRect(0, 0, cssW, cssH);
-                const sx = st.shakeMag > 0.15 ? (Math.random() - 0.5) * 2 * st.shakeMag : 0;
-                const sy = st.shakeMag > 0.15 ? (Math.random() - 0.5) * 2 * st.shakeMag : 0;
-                st.shakeMag *= Math.pow(0.015, dt);
-
-                ctx.save();
-                ctx.translate(sx, sy);
-                drawRoadAndGround(t);
-                drawGift(startCol, 0, t);
+            let parts = [];
+            function draw(t, at) {
+                ctx.clearRect(0, 0, cssW, cssH);
+                ctx.drawImage(bg, 0, 0, cssW, cssH);
+                drawGift(Math.floor(cols / 2), 0, at || 0);
                 for (let i = 0; i < lanes; i++) {
                     const l = laneData[i];
-                    l.cars.forEach(c => {
-                        const base = carWorldX(c);
-                        drawCar(base, i + 1, c, l.dir);
-                        drawCar(base - LOOP, i + 1, c, l.dir);
-                        drawCar(base + LOOP, i + 1, c, l.dir);
-                    });
+                    l.cars.forEach(c => { const x = carX(c, l, t); drawCar(x, i + 1, c.len, c, l.dir); drawCar(x - LOOP, i + 1, c.len, c, l.dir); });
                 }
-                drawCroc(t);
-                drawFx(dt);
-                ctx.restore();
+                const rem = Math.abs(st.col - st.fx) + Math.abs(st.row - st.fy);
+                drawCroc(st.fx, st.fy, st.face, at || 0, rem > 0.03, 1 - Math.min(1, rem));
+                if (parts.length) {
+                    parts.forEach(p => { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 5, 5); });
+                    ctx.globalAlpha = 1;
+                }
             }
-
-            // ---------------- حركة التمساح السلسة + تتبع العين ----------------
-            function updateCroc(dt) {
-                st.idleTime += dt;
-                // رمشة العين الطبيعية
-                if (st.blinkProgress > 0) {
-                    st.blinkProgress += dt * 6.5;
-                    if (st.blinkProgress >= 1) { st.blinkProgress = 0; st.blinkTimer = 2.4 + Math.random() * 3.0; }
+            function end(win) {
+                if (st.over) return;
+                st.over = true; st.running = false; cancelAnimationFrame(st.raf);
+                removeInput();
+                const t = (performance.now() - st.t0) / 1000;
+                if (win) {
+                    sfx.win();
+                    try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (_) {}
+                    const gx = (Math.floor(cols / 2) + 0.5) * cell, gy = cell * 0.5, cols_ = ['#f59e0b', '#dc2626', '#22c55e', '#3b82f6', '#a855f7', '#fde047'];
+                    parts = Array.from({ length: lite ? 20 : 60 }, () => { const a = Math.random() * 6.28, v = 60 + Math.random() * 160; return { x: gx, y: gy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: 1, c: cols_[Math.floor(Math.random() * cols_.length)] }; });
+                    let last = performance.now();
+                    const fxl = (now) => {
+                        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+                        parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt * 1.4; });
+                        draw(t, now / 1000);
+                        if (now - fxStart < 800) requestAnimationFrame(fxl); else onEnd(true);
+                    };
+                    const fxStart = performance.now(); requestAnimationFrame(fxl);
                 } else {
-                    st.blinkTimer -= dt;
-                    if (st.blinkTimer <= 0) st.blinkProgress = 0.01;
+                    sfx.crash();
+                    try { navigator.vibrate && navigator.vibrate(180); } catch (_) {}
+                    try { canvas.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-7px,3px)' }, { transform: 'translate(6px,-4px)' }, { transform: 'translate(-4px,2px)' }, { transform: 'translate(0,0)' }], { duration: 320 }); } catch (_) {}
+                    ctx.font = (cell * 0.9) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText('💥', st.fx * cell + cell / 2, st.fy * cell + cell / 2);
+                    setTimeout(() => onEnd(false), 650);
                 }
-                // دوران ناعم للراس/الجسم بدل النقلة المفاجئة
-                const diff = ((st.face - st.faceCur + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-                st.faceCur += diff * Math.min(1, dt * 16);
-
-                // الحركة الناعمة بين المربعات (Glide)
-                if (st.moving) {
-                    st.moveT = Math.min(1, st.moveT + dt / GLIDE_SEC);
-                    const e = easeInOutSine(st.moveT);
-                    st.fx = lerp(st.moveFromX, st.moveToX, e);
-                    st.fy = lerp(st.moveFromY, st.moveToY, e);
-                    st.walkPhase += dt * 26;
-                    if (st.moveT >= 1) {
-                        st.fx = st.moveToX; st.fy = st.moveToY;
-                        st.moving = false;
-                        if (st.queuedMove && st.phase === 'playing') {
-                            const [qdx, qdy] = st.queuedMove;
-                            st.queuedMove = null;
-                            startStep(qdx, qdy);
+            }
+            function proximity(t) {
+                // كلاكس لما عربية بتقرّب من صفّك، وصوت هوا لما عربية بتعدّي جنبك
+                const r = Math.round(st.fy), nowMs = performance.now();
+                for (let i = 0; i < lanes; i++) {
+                    const row = i + 1; if (Math.abs(row - st.fy) > 1.05) continue;
+                    const l = laneData[i];
+                    for (const c of l.cars) {
+                        const x0 = carX(c, l, t);
+                        for (const x of [x0, x0 - LOOP]) {
+                            const d = (x + c.len / 2) - (st.fx + 0.5);
+                            if (Math.abs(d) < 2.2) {
+                                if (c._d !== undefined && Math.abs(c._d) < 2.2 && Math.sign(c._d) !== Math.sign(d)) sfx.whoosh();
+                                c._d = d;
+                                if (row === r) {
+                                    const dist = l.dir > 0 ? st.fx - (x + c.len) : x - (st.fx + 1);
+                                    if (dist > 0 && dist < 1.6 && nowMs - lastHorn > 2600) { lastHorn = nowMs; sfx.horn(); }
+                                }
+                            }
                         }
                     }
                 }
             }
-
-            function updateEyes(nearInfo) {
-                let tx = 0, ty = -1;
-                if (nearInfo.bestCar && nearInfo.bestDist < 5.2) {
-                    const wx = nearInfo.bestX - (st.fx + 0.5);
-                    const wy = nearInfo.bestY - (st.fy + 0.5);
-                    const ca = Math.cos(-st.faceCur), sa = Math.sin(-st.faceCur);
-                    const lx = wx * ca - wy * sa;
-                    const ly = wx * sa + wy * ca;
-                    const m = Math.hypot(lx, ly) || 1;
-                    tx = lx / m; ty = ly / m;
-                }
-                st.lookX = lerp(st.lookX, tx, 0.22);
-                st.lookY = lerp(st.lookY, ty, 0.22);
-            }
-
-            // ---------------- إنهاء الجولة والـ Animation loop ----------------
-            function finishOut() {
-                if (st.notified) return;
-                st.notified = true;
-                const w = !!st.pendingWin;
-                cleanup();
-                onEnd(w);
-            }
-            function end(win, hitInfo) {
-                if (st.phase === 'win' || st.phase === 'lose' || st.phase === 'stopped') return;
-                st.pendingWin = win;
-                st.phase = win ? 'win' : 'lose';
-                st.moving = false;
-                st.queuedMove = null;
-                updateEngineSound(99, 'sedan', 0, false);
-
-                if (win) {
-                    st.winAt = performance.now();
-                    st.flashColor = '#fef08a';
-                    st.flashAlpha = 0.42;
-                    spawnWinConfetti();
-                    playWin();
-                    vibrate([45, 35, 70, 35, 130]);
-                } else {
-                    st.shakeMag = 11.5;
-                    st.flashColor = '#dc2626';
-                    st.flashAlpha = 0.45;
-                    if (hitInfo) spawnCrashFx(hitInfo);
-                    playCrash();
-                    vibrate([120, 40, 200]);
-                }
-                st.endTimer = setTimeout(finishOut, win ? 1100 : 780);
-            }
-
             function frame(now) {
-                if (st.phase === 'stopped') return;
-                const dt = Math.min(0.05, Math.max(0.001, (now - st.prev) / 1000));
-                st.prev = now;
+                if (!st.running) return;
+                const dt = Math.min(0.05, (now - st.prev) / 1000); st.prev = now;
                 const t = (now - st.t0) / 1000;
-
-                if (st.phase === 'playing') {
-                    updateCars(dt, t);
-                    updateCroc(dt);
-                    const nearInfo = findNearestCar();
-                    updateEyes(nearInfo);
-                    updateEngineSound(nearInfo.bestDist, nearInfo.bestCar ? nearInfo.bestCar.type : 'sedan', nearInfo.bestCar ? nearInfo.bestCar.curSp : 0, nearInfo.bestApproaching);
-
-                    drawScene(t, dt);
-
-                    const hitInfo = hitTest();
-                    if (hitInfo) { end(false, hitInfo); }
-                    else if (st.row === 0 && st.fy <= 0.18) { end(true, null); }
-                    else if (now - st.t0 > MAX_MS) { end(false, null); }
-                } else if (st.phase === 'win' || st.phase === 'lose') {
-                    st.idleTime += dt;
-                    drawScene(t, dt);
-                }
+                const k = Math.min(1, dt * 14);
+                const was = Math.abs(st.col - st.fx) + Math.abs(st.row - st.fy);
+                st.fx += (st.col - st.fx) * k; st.fy += (st.row - st.fy) * k;
+                if (Math.abs(st.col - st.fx) < 0.02) st.fx = st.col;
+                if (Math.abs(st.row - st.fy) < 0.02) st.fy = st.row;
+                if (was > 0.03) st.walk += dt * 18;
+                draw(t, now / 1000);
+                if (hit(t)) { ctx.fillStyle = 'rgba(220,38,38,.35)'; ctx.fillRect(0, 0, cssW, cssH); return end(false); }
+                if (st.fy <= 0.25 && st.row === 0) return end(true);
+                if (now - st.t0 > MAX_MS) return end(false);
+                try { proximity(t); } catch (_) {}
                 st.raf = requestAnimationFrame(frame);
             }
-
-            function startStep(dx, dy) {
-                const nc = clamp(st.col + dx, 0, cols - 1);
-                const nr = clamp(st.row + dy, 0, rows - 1);
-                st.face = dy < 0 ? 0 : dy > 0 ? Math.PI : dx > 0 ? Math.PI / 2 : -Math.PI / 2;
-                if (nc === st.col && nr === st.row) return;
-                st.moveFromX = st.fx; st.moveFromY = st.fy;
-                st.moveToX = nc; st.moveToY = nr;
-                st.col = nc; st.row = nr;
-                st.moveT = 0; st.moving = true;
-                st.lastStepAt = performance.now();
-                spawnStepDust(st.moveFromX, st.moveFromY);
-                playStep(nr === 0 || nr === rows - 1);
-            }
-
             function move(dx, dy) {
-                if (st.phase !== 'playing') return;
-                unlockAudio();
+                if (!st.running) return;
                 const now = performance.now();
-                if (st.moving && st.moveT < 0.92) {
-                    if (st.moveT > 0.35) st.queuedMove = [dx, dy];
-                    return;
-                }
-                if (now - st.lastStepAt < STEP_MS * 0.85) {
-                    st.queuedMove = [dx, dy];
-                    return;
-                }
-                startStep(dx, dy);
+                if (now - st.last < STEP_MS) return;
+                st.last = now;
+                const nc = Math.max(0, Math.min(cols - 1, st.col + dx)), nr = Math.max(0, Math.min(rows - 1, st.row + dy));
+                if (nc !== st.col || nr !== st.row) sfx.step();
+                st.col = nc; st.row = nr;
+                st.face = dy < 0 ? 0 : dy > 0 ? Math.PI : dx > 0 ? Math.PI / 2 : -Math.PI / 2;
             }
-
             const keyMap = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0] };
             const onKey = (e) => { const m = keyMap[e.key]; if (m) { e.preventDefault(); move(m[0], m[1]); } };
             let tx = 0, ty = 0;
-            const onTs = (e) => { unlockAudio(); const t = e.changedTouches[0]; tx = t.clientX; ty = t.clientY; };
+            const onTs = (e) => { const t = e.changedTouches[0]; tx = t.clientX; ty = t.clientY; };
             const onTe = (e) => {
                 const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
                 if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
                 if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1, 0); else move(0, dy > 0 ? 1 : -1);
             };
             const pad = document.getElementById('game-pad');
-            const onPad = (e) => { const b = e.target.closest('[data-dir]'); if (!b) return; e.preventDefault(); unlockAudio(); const [dx, dy] = b.dataset.dir.split(',').map(Number); move(dx, dy); };
-
-            function addInput() {
-                window.addEventListener('keydown', onKey);
-                canvas.addEventListener('touchstart', onTs, { passive: true });
-                canvas.addEventListener('touchend', onTe, { passive: true });
-                if (pad) pad.addEventListener('pointerdown', onPad);
-                if (muteBtn) muteBtn.addEventListener('click', onMuteClick);
-            }
-            function cleanup() {
-                cancelAnimationFrame(st.raf);
-                clearTimeout(st.endTimer);
-                window.removeEventListener('keydown', onKey);
-                canvas.removeEventListener('touchstart', onTs);
-                canvas.removeEventListener('touchend', onTe);
-                if (pad) pad.removeEventListener('pointerdown', onPad);
-                if (muteBtn) muteBtn.removeEventListener('click', onMuteClick);
-                if (createdMuteBtn && muteBtn && muteBtn.parentElement) {
-                    const wrap = muteBtn.parentElement, info = document.getElementById('game-play-info');
-                    if (info && wrap.parentElement) { wrap.parentElement.insertBefore(info, wrap); info.classList.remove('flex-1', 'text-right'); wrap.remove(); }
-                    createdMuteBtn = false;
-                }
-                closeAudio();
-            }
-
-            // رسمة أولية قبل ما العدّ التنازلي يخلص
-            drawScene(0, 0.016);
-            if (muteBtn) muteBtn.addEventListener('click', onMuteClick);
-
-            return {
-                get running() { return st.phase === 'playing'; },
-                start() {
-                    if (st.phase !== 'idle') return;
-                    unlockAudio();
-                    st.phase = 'playing';
-                    st.t0 = performance.now();
-                    st.prev = st.t0;
-                    st.lastStepAt = 0;
-                    if (muteBtn) muteBtn.removeEventListener('click', onMuteClick);
-                    addInput();
-                    st.raf = requestAnimationFrame(frame);
-                },
-                stop() {
-                    if (st.phase === 'stopped') return;
-                    clearTimeout(st.endTimer);
-                    st.phase = 'stopped';
-                    if (st.pendingWin !== null && !st.notified) {
-                        st.notified = true;
-                        const w = !!st.pendingWin;
-                        cleanup();
-                        onEnd(w);
-                    } else {
-                        cleanup();
-                    }
-                },
+            const onPad = (e) => { const b = e.target.closest('[data-dir]'); if (!b) return; e.preventDefault(); const [dx, dy] = b.dataset.dir.split(',').map(Number); move(dx, dy); };
+            function addInput() { window.addEventListener('keydown', onKey); canvas.addEventListener('touchstart', onTs, { passive: true }); canvas.addEventListener('touchend', onTe, { passive: true }); pad.addEventListener('pointerdown', onPad); }
+            function removeInput() { window.removeEventListener('keydown', onKey); canvas.removeEventListener('touchstart', onTs); canvas.removeEventListener('touchend', onTe); pad.removeEventListener('pointerdown', onPad); }
+            draw(0, 0);
+            const api = {
+                get running() { return st.running; },
+                start() { st.running = true; st.t0 = performance.now(); st.prev = st.t0; st.last = 0; addInput(); st.raf = requestAnimationFrame(frame); },
+                stop() { st.running = false; st.over = true; cancelAnimationFrame(st.raf); removeInput(); },
                 move
             };
+            return api;
         }
 
         // ---- كود الهدية في السلة ----
@@ -6883,27 +5800,89 @@
             try { await setDoc(doc(db, "game_config", "main"), data); gameFormDirty = false; showToast("تم حفظ إعدادات اللعبة ✅"); }
             catch (err) { console.error(err); showToast("⚠️ تعذر الحفظ: تأكد من نشر قواعد Firestore الجديدة"); }
         };
-        function renderGameWinners() {
+        let gameEditId = null;
+        function gameLevelLabel(l) { const lv = ((gameConfig || {}).levels || [])[l - 1]; return (lv && lv.name) ? lv.name : ('مستوى ' + l); }
+        function renderGameWinners(force) {
             const box = document.getElementById('gm-winners');
             if (!box) return;
+            if (gameEditId && !force) return;      // ما نمسحش اللي بيتعدّل
             const list = gameAttemptsList;
             const won = list.filter(a => a.status === 'won');
             document.getElementById('gm-summary').textContent = `إجمالي المحاولات: ${list.length} • فايزين: ${won.length} • اتسلّمت: ${won.filter(a => a.delivered).length}`;
-            if (!list.length) { box.innerHTML = '<p class="text-xs text-zinc-500">لسه محدش لعب.</p>'; return; }
+            const onlyWon = !!(document.getElementById('gm-only-won') || {}).checked;
             const sMap = { won: ['فاز', 'text-emerald-400'], lost: ['خسر', 'text-zinc-400'], started: ['لسه/قفل', 'text-amber-400'] };
-            box.innerHTML = list.slice(0, 150).map(a => {
+            const card = (a) => {
                 const [sl, sc] = sMap[a.status] || ['-', 'text-zinc-400'];
-                const orders = a.giftCode ? ordersList.filter(o => o.giftCode === a.giftCode) : [];
-                const claim = a.status !== 'won' ? '' : orders.length === 0 ? '<span class="text-amber-400">لسه ما طلبش</span>' : orders.length === 1 ? `<span class="text-emerald-400">طلب: ${esc(orders[0].name || '')}</span>` : `<span class="text-red-400 font-black">⚠️ الكود اتستخدم ${orders.length} مرات</span>`;
                 const when = a.startedAt && a.startedAt.toMillis ? new Date(a.startedAt.toMillis()).toLocaleString('ar-EG') : '';
+                if (gameEditId === a.id) {
+                    return `<div class="bg-black border border-brand-accent rounded-xl p-3 space-y-2 text-xs">
+                        <div class="font-black text-white" dir="ltr">${esc(a.phone)} • L${esc(a.level)}</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input id="ge-gift" maxlength="80" value="${esc(a.gift || '')}" placeholder="الهدية" class="bg-brand-card border border-brand-border rounded-lg px-3 py-2 text-white">
+                            <select id="ge-status" class="bg-brand-card border border-brand-border rounded-lg px-3 py-2 text-white">
+                                ${['won', 'lost', 'started'].map(v => `<option value="${v}" ${a.status === v ? 'selected' : ''}>${sMap[v][0]}</option>`).join('')}
+                            </select>
+                            <input id="ge-code" dir="ltr" maxlength="10" value="${esc(a.giftCode || '')}" placeholder="كود الهدية (للفايز)" class="bg-brand-card border border-brand-border rounded-lg px-3 py-2 text-white">
+                        </div>
+                        <div class="flex gap-2"><button data-act="game-edit-save" data-id="${esc(a.id)}" class="px-4 py-1.5 rounded-lg bg-brand-accent text-black font-black">حفظ</button>
+                        <button data-act="game-edit-cancel" class="px-4 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 font-bold">إلغاء</button></div></div>`;
+                }
+                const orders = a.giftCode ? ordersList.filter(o => o.giftCode === a.giftCode) : [];
+                const claim = a.status !== 'won' ? '' : orders.length === 0 ? '<span class="text-amber-400">لسه ما طلبش</span>' : orders.length === 1 ? `<span class="text-emerald-400">طلب: ${esc(orders[0].name || '')}</span>` : `<span class="text-red-400 font-black">⚠️ الكود اتستخدم في ${orders.length} طلبات</span>`;
                 return `<div class="bg-black border border-brand-border rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div class="space-y-0.5"><div class="font-black text-white" dir="ltr">${esc(a.phone)} <span class="${sc}">• ${sl}</span></div>
-                    <div class="text-zinc-400">مستوى ${esc(a.level)} • ${esc(a.gift || '')} • ${esc(when)}</div>
+                    <div class="text-zinc-400">${esc(a.gift || '')} • ${esc(when)}</div>
                     ${a.giftCode ? `<div class="text-brand-accent font-bold" dir="ltr">${esc(a.giftCode)}</div><div>${claim}</div>` : ''}</div>
-                    ${a.status === 'won' ? `<div class="flex items-center gap-2"><a href="https://wa.me/${toIntlPhone(a.phone)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold">واتساب</a>
-                    <button data-act="game-delivered" data-id="${esc(a.id)}" class="px-3 py-1.5 rounded-lg ${a.delivered ? 'bg-zinc-800 text-zinc-300' : 'bg-amber-500 text-black'} font-black">${a.delivered ? '✓ اتسلّمت' : 'تم التسليم'}</button></div>` : ''}
+                    <div class="flex flex-wrap items-center gap-2">
+                    ${a.status === 'won' ? `<a href="https://wa.me/${toIntlPhone(a.phone)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold">واتساب</a>
+                    <button data-act="game-delivered" data-id="${esc(a.id)}" class="px-3 py-1.5 rounded-lg ${a.delivered ? 'bg-zinc-800 text-zinc-300' : 'bg-amber-500 text-black'} font-black">${a.delivered ? '✓ اتسلّمت' : 'تم التسليم'}</button>` : ''}
+                    <button data-act="game-edit" data-id="${esc(a.id)}" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold">تعديل</button>
+                    <button data-act="game-del" data-id="${esc(a.id)}" class="px-3 py-1.5 rounded-lg bg-red-900/60 hover:bg-red-800 text-red-200 font-bold">حذف</button></div>
                 </div>`;
+            };
+            box.innerHTML = [1, 2, 3].map(L => {
+                const all = list.filter(a => Number(a.level) === L);
+                const items = (onlyWon ? all.filter(a => a.status === 'won') : all).slice(0, 150);
+                const lv = ((gameConfig || {}).levels || [])[L - 1] || {};
+                return `<div class="space-y-2"><h5 class="font-black text-sm text-white">🏆 ${esc(gameLevelLabel(L))} <span class="text-zinc-400 font-bold text-xs">• ${esc(lv.gift || '')} • فايزين ${all.filter(a => a.status === 'won').length} من ${all.length} محاولة</span></h5>
+                    ${items.length ? items.map(card).join('') : '<p class="text-xs text-zinc-500">لا يوجد.</p>'}</div>`;
             }).join('');
+        }
+        window.renderGameWinners = renderGameWinners;
+        async function gameAdminAction(act, id, el) {
+            if (!isMainAdmin()) return;
+            const a = gameAttemptsList.find(x => x.id === id);
+            try {
+                if (act === 'game-edit') { gameEditId = id; renderGameWinners(true); }
+                else if (act === 'game-edit-cancel') { gameEditId = null; renderGameWinners(true); }
+                else if (act === 'game-edit-save') {
+                    if (!a) return;
+                    const status = document.getElementById('ge-status').value;
+                    const gift = document.getElementById('ge-gift').value.trim().slice(0, 80);
+                    let code = document.getElementById('ge-code').value.trim().toUpperCase();
+                    if (status === 'won') {
+                        if (!code) code = makeGiftCode(a.level);
+                        if (!GIFT_CODE_RE.test(code) || code[0] !== String(a.level)) { showToast('⚠️ الكود لازم يبقى بالشكل ' + a.level + '-XXXXXXXX'); return; }
+                    } else code = '';
+                    await updateDoc(doc(db, "game_attempts", id), { gift, status, giftCode: code });
+                    gameEditId = null; renderGameWinners(true); showToast('✅ اتعدّل');
+                }
+                else if (act === 'game-del') {
+                    if (!confirm('حذف المحاولة دي؟ صاحب الرقم هيقدر يلعب المستوى ده تاني، والكود لو كان فايز هيتلغي.')) return;
+                    await deleteDoc(doc(db, "game_attempts", id)); showToast('🗑️ اتحذفت');
+                }
+                else if (act === 'game-add') {
+                    const phone = gamePhoneNorm(document.getElementById('gm-add-phone').value);
+                    const level = Number(document.getElementById('gm-add-level').value);
+                    if (!phone) { showToast('⚠️ رقم موبايل غير صحيح'); return; }
+                    const aid = `${phone}_${level}`;
+                    if (gameAttemptsList.some(x => x.id === aid) && !confirm('الرقم ده عنده محاولة في المستوى ده. استبدالها بفوز يدوي؟')) return;
+                    const lv = ((gameConfig || {}).levels || [])[level - 1] || {};
+                    const gift = (document.getElementById('gm-add-gift').value.trim() || lv.gift || '').slice(0, 80);
+                    await setDoc(doc(db, "game_attempts", aid), { phone, level, secret: gmHex(16), status: 'won', startedAt: serverTimestamp(), endedAt: serverTimestamp(), difficulty: lv.difficulty || 1, gift, giftCode: makeGiftCode(level), manual: true });
+                    document.getElementById('gm-add-phone').value = ''; showToast('✅ اتضاف الفايز');
+                }
+            } catch (err) { console.error(err); showToast('⚠️ تعذر التنفيذ'); }
         }
         function startGameAdminListener() {
             if (gameUnsub || !isMainAdmin()) return;
@@ -7479,6 +6458,7 @@
                 case 'go-page': e.preventDefault(); goToPage(id); break;
                 case 'edit-page': editPageInForm(id); break;
                 case 'game-delivered': toggleGameDelivered(id); break;
+                case 'game-edit': case 'game-edit-cancel': case 'game-edit-save': case 'game-del': case 'game-add': gameAdminAction(act, id, el); break;
                 case 'req-approve': approveChangeRequest(id); break;
                 case 'req-reject': rejectChangeRequest(id); break;
                 case 'req-delete': deleteChangeRequest(id); break;
